@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Stock Optimizer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.8.1/build/stlite.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap');
+body{margin:0;background:#0D0D0D;color:#F2F2F2;font-family:'Inter Tight',Arial,sans-serif}
+#login{max-width:420px;margin:0 auto;padding:14vh 1.25rem}
+#login h1{font-weight:500;font-size:2.8rem;letter-spacing:-.045em;margin:0 0 .4rem}
+#login p{color:#9E9E9E}b.per{color:#CFB991}
+input[type=text],input[type=password]{width:100%;box-sizing:border-box;margin:.4rem 0;padding:.8rem 1rem;background:#161616;border:1px solid #2E2E2E;border-radius:10px;color:#fff;font-size:16px}
+#login button{width:100%;margin-top:1rem;min-height:46px;border:0;border-radius:999px;background:#CFB991;color:#000;font-weight:600;font-size:1rem}
+#msg{color:#F85149}
+#out{position:fixed;right:12px;bottom:12px;z-index:9999999;padding:.45rem 1rem;border-radius:999px;border:1px solid #2E2E2E;background:#161616;color:#9E9E9E}
+</style></head><body>
+<form id="login"><h1><b class="per">PER</b> Stock Optimizer</h1><p>Team sign-in with your GitHub token.</p>
+<input id="repo" type="text" placeholder="owner/data-repo" autocomplete="username" required>
+<input id="token" type="password" placeholder="github_pat_…" autocomplete="current-password" required>
+<label><input id="keep" type="checkbox"> Remember on this device</label>
+<button>Sign in</button><p id="msg"></p></form>
+<div id="root"></div><button id="out" hidden>Sign out</button>
+<script type="module">
+const $=id=>document.getElementById(id), KEY="per-stock-auth";
+$("out").onclick=()=>{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY);location.reload()};
+async function start(a,keep){
+  $("msg").textContent="Checking access…";
+  try{
+    const r=await fetch("https://api.github.com/repos/"+a.repo,{headers:{Authorization:"Bearer "+a.token},cache:"no-store"});
+    if(!r.ok) throw "Token or repo name not accepted.";
+    const j=await r.json();
+    if(!j.private) throw "That data repo is public. Make it private first.";
+    if(!j.permissions?.push) throw "Your account cannot write to this repo.";
+    (keep?localStorage:sessionStorage).setItem(KEY,JSON.stringify(a));
+    $("msg").textContent="Loading (first visit can take a while)…";
+    const {mount}=await import("https://cdn.jsdelivr.net/npm/@stlite/browser@1.8.1/build/stlite.js");
+    $("login").remove(); $("out").hidden=false;
+    mount({requirements:[],entrypoint:"app.py",
+      files:{"app.py":{url:new URL("foam_optimizer.py?v="+Date.now(),location.href).href},"gh.json":JSON.stringify(a)},
+      streamlitConfig:{"theme.base":"dark","theme.primaryColor":"#CFB991","client.toolbarMode":"viewer"}},$("root"));
+  }catch(e){ if($("msg")) $("msg").textContent=String(e) }
+}
+$("login").onsubmit=e=>{e.preventDefault();start({repo:$("repo").value.trim(),token:$("token").value.trim()},$("keep").checked)};
+const saved=localStorage.getItem(KEY)||sessionStorage.getItem(KEY);
+if(saved) start(JSON.parse(saved),!!localStorage.getItem(KEY));
+</script></body></html>
