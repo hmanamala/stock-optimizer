@@ -175,13 +175,20 @@ def project_to_filename(project_label):
 def cache():
     return st.session_state.setdefault("_gh", {})
 
+def guest():
+    return not json.load(open("gh.json"))["token"]
+
 def gh(method, path, body=None, raw=False):
     cfg = json.load(open("gh.json"))
     x = XMLHttpRequest.new()
     url = f"https://api.github.com/repos/{cfg['repo']}/contents" + (f"/{path}" if path else "")
-    x.open(method, url + (f"?t={time.time()}" if method == "GET" else ""), False)
-    x.setRequestHeader("Authorization", "Bearer " + cfg["token"])
-    x.setRequestHeader("Accept", "application/vnd.github.raw+json" if raw else "application/vnd.github+json")
+    if cfg["token"]:
+        x.open(method, url + (f"?t={time.time()}" if method == "GET" else ""), False)
+        x.setRequestHeader("Authorization", "Bearer " + cfg["token"])
+        x.setRequestHeader("Accept", "application/vnd.github.raw+json" if raw else "application/vnd.github+json")
+    else:
+        # guests read the public files directly (no token, no API rate limit)
+        x.open("GET", f"https://raw.githubusercontent.com/{cfg['repo']}/HEAD/{path}", False)
     x.send(json.dumps(body) if body else None)
     return x.status, x.responseText
 
@@ -203,6 +210,8 @@ def write(path, data):
     sha, old = cache().get(path, (None, None))
     if old is not None and json.loads(old) == data:
         return
+    if guest():
+        stop("Guest view: sign in to save changes. Nothing was saved.")
     text = json.dumps(data, indent=4)
     body = {"message": f"Stock Optimizer: update {path}", "content": base64.b64encode(text.encode()).decode()}
     if sha:
@@ -213,7 +222,7 @@ def write(path, data):
     cache()[path] = (json.loads(res)["content"]["sha"], text)
 
 def discover_projects():
-    code, res = gh("GET", "")
+    code, res = (200, "[]") if guest() else gh("GET", "")
     if code != 200:
         stop(f"Cannot open the data repo (error {code}).")
     cfg = read("per_projects_config.json") or {}
@@ -223,11 +232,13 @@ def discover_projects():
         if n.startswith(FILE_PREFIX) and n.endswith(".json") and n[len(FILE_PREFIX):-5] not in projects:
             projects.append(n[len(FILE_PREFIX):-5])
     if not projects:
-        stop("No per_project_*.json files found in the data repo.")
+        stop("No data found. If the data repo is private, sign in.")
     active = cfg.get("active_project")
     return projects, active if active in projects else projects[0]
 
 def save_projects_config(projects, active_project):
+    if guest():
+        return
     write("per_projects_config.json", {"active_project": active_project, "projects": projects})
 
 def load_project_db(name):
@@ -2515,6 +2526,8 @@ def switch_project(new_proj):
 
 @st.fragment(run_every=20)
 def watch_github():
+    if guest():
+        return
     path = os.path.basename(project_to_filename(st.session_state.current_project))
     code, text = gh("GET", path, raw=True)
     if code == 200 and path in cache() and text != cache()[path][1]:
@@ -2607,7 +2620,7 @@ with nav_c3:
 with nav_c4:
     with st.popover(f'⚙️ Kerf: {kerf_val:.3f}" ({to_tape_fraction(kerf_val)}) | Offsets', width="stretch"):
         st.markdown(f"<span style='color:{PURDUE_GOLD}; font-size:0.78rem; font-weight:700;'>SAW & CAM PARAMETERS</span>", unsafe_allow_html=True)
-        new_kerf = st.number_input("Panel Saw Blade Kerf (in)", min_value=0.0, max_value=2.0, value=kerf_val, step=0.0625, format="%.4f")
+        new_kerf = st.number_input("Panel Saw Blade Kerf (in)", min_value=0.0, max_value=2.0, value=kerf_val, step=0.0625, format="%.4f", disabled=guest())
         if abs(new_kerf - kerf_val) > 1e-5:
             db["settings"]["kerf"] = new_kerf
             save_project_db(st.session_state.current_project, db)
@@ -2627,6 +2640,8 @@ for _col, (_key, _label) in zip(st.columns(5), view_titles.items()):
     if _col.button(_label, key=f"nav_btn_{_key}", type="primary" if st.session_state.active_view == _key else "tertiary", width="stretch"):
         st.session_state.active_view = _key
         st.rerun()
+if guest():
+    st.caption("Guest view: browse and preview freely. Sign in to save or commit.")
 st.markdown('<div class="navbar-rule"></div>', unsafe_allow_html=True)
 
 
