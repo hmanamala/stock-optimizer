@@ -2451,8 +2451,14 @@ st.markdown(f"""
 .stApp {{background:{BG_DARK};color:#F2F2F2}}
 .stApp, .stApp p, .stApp button, .stApp input, .stApp label {{font-family:'Inter Tight',Arial,sans-serif}}
 .stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp h5 {{font-weight:500;letter-spacing:-.035em}}
-header[data-testid="stHeader"],[data-testid="stSidebar"] {{display:none}}
-.block-container {{max-width:1280px!important;padding:1.2rem clamp(1rem,3vw,3rem) 5rem!important}}
+header[data-testid="stHeader"] {{background:{BG_DARK};border-bottom:1px solid {BORDER_COL}}}
+.eyebrow {{color:#9E9E9E;font-size:.9rem;margin-top:2rem}}
+.hero {{font-size:clamp(2.4rem,5vw,4rem);font-weight:500;letter-spacing:-.05em;line-height:1.05;margin:.6rem 0 1rem}}
+.lead {{color:#9E9E9E;font-size:1.1rem;max-width:36rem;margin-bottom:1.5rem}}
+.section {{font-size:2rem;font-weight:500;letter-spacing:-.035em;margin:4rem 0 1rem}}
+.frame {{margin-top:2rem;border:1px solid {BORDER_COL};border-radius:16px;min-height:420px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1C1C1C,#0D0D0D 70%)}}
+[data-testid="stPageLink"] a {{border-top:1px solid {BORDER_COL};border-radius:0;padding:1.1rem .2rem}}
+.block-container {{max-width:1280px!important;padding:4.5rem clamp(1rem,3vw,3rem) 5rem!important}}
 .stApp button[data-testid*="BaseButton"], [data-testid="stPopover"] button {{border-radius:999px;min-height:42px}}
 .stApp button[data-testid*="primary"] {{background:{PURDUE_GOLD};border-color:{PURDUE_GOLD}}}
 .stApp button[data-testid*="primary"] * {{color:#000}}
@@ -2536,6 +2542,28 @@ def watch_github():
 
 watch_github()
 
+def make_page(key, title):
+    def run():
+        st.session_state.active_view = key
+    return st.Page(run, title=title, url_path=key, default=key == "home")
+
+
+PAGES = {k: make_page(k, t) for k, t in [("home", "Home"), ("planner", "Cut Planner"), ("drafts", "Saved Drafts"),
+         ("inventory", "Sheet Inventory"), ("history", "Part History & CAM"), ("help", "Workflow Guide")]}
+st.logo(get_per_logo_img_tag(310, 100), size="large")
+pg = st.navigation({"": [PAGES["home"]], "Plan": [PAGES["planner"], PAGES["drafts"]],
+                    "Stock": [PAGES["inventory"], PAGES["history"]], "Help": [PAGES["help"]]}, position="top")
+if "restored" not in st.session_state:
+    # after a refresh, reopen the page named in the address (#history, #inventory ...)
+    st.session_state.restored = True
+    wanted = json.load(open("gh.json")).get("page")
+    if wanted in PAGES:
+        st.session_state.goto = wanted
+if st.session_state.get("goto"):
+    st.switch_page(PAGES[st.session_state.pop("goto")])
+pg.run()
+st.html(f'<script>setTimeout(()=>history.replaceState(history.state,"",(window.siteBase||location.pathname)+"#{st.session_state.active_view}"),300)</script><!--{time.time()}-->', unsafe_allow_javascript=True)
+
 # ==============================================================================
 # TOP WEBSITE NAVIGATION BAR (POPOUT MENUS FOR VIEWS, PROJECT, SETTINGS & HELP)
 # ==============================================================================
@@ -2555,17 +2583,6 @@ view_titles = {
 current_view_label = view_titles.get(st.session_state.active_view, "⚡ Cut Planner")
 
 nav_c1, nav_c2, nav_c3, nav_c4, nav_c5 = st.columns([3.0, 2.1, 1.7, 2.0, 1.3], gap="small")
-
-# 1. Brand Logo + "Stock Optimizer" Title
-with nav_c1:
-    brand_html = (
-        f'<div class="per-brand-bar">'
-        f'{get_per_logo_img_tag(width=118, height=36, color=PURDUE_GOLD)}'
-        f'<div class="per-divider"></div>'
-        f'<span class="per-title">Stock Optimizer</span>'
-        f'</div>'
-    )
-    st.markdown(brand_html, unsafe_allow_html=True)
 
 # 3. Popout Menu: Isolated Project Selector & Undo
 with nav_c3:
@@ -2636,10 +2653,6 @@ with nav_c5:
     if st.button("❓ Help & Workflow", width="stretch"):
         open_help_modal()
 
-for _col, (_key, _label) in zip(st.columns(5), view_titles.items()):
-    if _col.button(_label, key=f"nav_btn_{_key}", type="primary" if st.session_state.active_view == _key else "tertiary", width="stretch"):
-        st.session_state.active_view = _key
-        st.rerun()
 if guest():
     st.caption("Guest view: browse and preview freely. Sign in to save or commit.")
 st.markdown('<div class="navbar-rule"></div>', unsafe_allow_html=True)
@@ -2656,7 +2669,34 @@ def get_known_materials():
 # ==============================================================================
 # VIEW 1: ⚡ CUT PLANNER
 # ==============================================================================
-if st.session_state.active_view == "planner":
+HEADS = {"planner": "Queue parts, preview the cuts, then save or commit.",
+         "drafts": "Saved plans and the sheets they reserve.",
+         "inventory": "Every sheet and offcut on the rack.",
+         "history": "Committed batches, cut layouts and CAM glue lines.",
+         "help": "How the shop workflow and solver work."}
+view = st.session_state.active_view
+if view in HEADS:
+    t = PAGES[view].title
+    st.markdown(f'<div class="eyebrow">Home / {t}</div><div class="hero">{t}</div><div class="lead">{HEADS[view]}</div><div class="navbar-rule"></div>', unsafe_allow_html=True)
+
+if view == "home":
+    left, right = st.columns([1.15, 1], gap="large")
+    with left:
+        st.markdown(f'<div class="eyebrow">Purdue Electric Racing · {st.session_state.current_project}</div><div class="hero">Stock and laminate optimizer.</div><div class="lead">Nest composite tooling stock onto shared sheets, plan panel saw cuts and keep every offcut on record.</div>', unsafe_allow_html=True)
+        b1, b2 = st.columns(2)
+        if b1.button("New cut plan", type="primary", width="stretch"):
+            st.switch_page(PAGES["planner"])
+        if b2.button("View inventory", width="stretch"):
+            st.switch_page(PAGES["inventory"])
+        for c, (label, value) in zip(st.columns(3), [("Sheets in stock", n_sheets), ("Committed batches", n_batches), ("Saved drafts", n_drafts)]):
+            c.metric(label, value)
+    with right:
+        st.markdown(f'<div class="frame">{get_per_logo_img_tag("80%", 140)}</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section">Workspace</div>', unsafe_allow_html=True)
+    for key, text in HEADS.items():
+        st.page_link(PAGES[key], label=f"**{PAGES[key].title}** · {text} →")
+
+elif view == "planner":
     with st.container(border=True):
         if st.session_state.active_draft_id:
             st.info(
@@ -3058,7 +3098,6 @@ if st.session_state.active_view == "planner":
 # VIEW 2: 📦 SHEET INVENTORY
 # ==============================================================================
 elif st.session_state.active_view == "inventory":
-    st.markdown(f"#### 📦 `{st.session_state.current_project}` Sheet Inventory")
     st.caption("Edit cells directly in the table below (Dimensions, High Density, Prepreg, or Damaged/Avoid) and click **💾 Save Table Edits**.")
 
     fc1, fc2, fc3 = st.columns([1.5, 1.8, 2.5])
@@ -3180,7 +3219,6 @@ elif st.session_state.active_view == "inventory":
 # VIEW 3: 📋 SAVED DRAFTS MANAGER (EDIT, SWAP SHEET, COMMIT, RE-OPTIMIZE & DELETE)
 # ==============================================================================
 elif st.session_state.active_view == "drafts":
-    st.markdown(f"#### 📋 Saved Cut Plan Drafts (`{st.session_state.current_project}`)")
     st.caption(
         "Valid drafts virtually lock and reserve their assigned sheets. You can **Export PDF**, **Swap a Sheet ID**, "
         "**Edit in Planner**, **Quick-Edit Draft Name & Parts**, **Commit Directly**, or **Delete** any draft below."
@@ -3222,7 +3260,7 @@ elif st.session_state.active_view == "drafts":
                         st.session_state.current_batch_name = d.get("batch_name") or d.get("name", d["draft_id"])
                         st.session_state.active_draft_id = d["draft_id"]
                         st.session_state.pending_plan = copy.deepcopy(d["plan_data"]) if d.get("is_valid", True) else None
-                        st.session_state.active_view = "planner"
+                        st.session_state.goto = "planner"
                         st.rerun()
                 with dc4:
                     with st.popover("✅ Commit Draft", width="stretch"):
@@ -3409,7 +3447,6 @@ elif st.session_state.active_view == "drafts":
 # VIEW 4: 📐 BATCH-CENTRIC PART HISTORY & INDIVIDUAL PART CAM EXPLORER
 # ==============================================================================
 elif st.session_state.active_view == "history":
-    st.markdown(f"#### 📐 Committed Batch History & Individual Part CAM Explorer (`{st.session_state.current_project}`)")
     st.caption(
         "Select any committed **Batch** below to view its **Whole-Sheet Mark & Cut Layout**, **Swap a Sheet ID**, "
         "**Export PDF**, **Edit Batch in Planner (Uncommit)**, **Undo/Delete Batch**, or inspect individual parts."
@@ -3566,7 +3603,7 @@ elif st.session_state.active_view == "history":
                     st.session_state.current_batch_name = active_batch["batch_name"]
                     st.session_state.pending_plan = None
                     st.session_state.active_draft_id = None
-                    st.session_state.active_view = "planner"
+                    st.session_state.goto = "planner"
                     st.toast(
                         f"Uncommitted '{active_batch['batch_name']}', restored sheets to inventory, and loaded parts into Cut Planner!",
                         icon="✏️"
