@@ -2644,6 +2644,12 @@ with nav_c3:
                     "settings": {"kerf": kerf_val}
                 }
                 save_project_db(clean_name, new_payload)
+                # the new project also gets its own carbon file (same carbon rolls and shop rules)
+                cf = lambda n: os.path.basename(project_to_filename(n)).replace(FILE_PREFIX, "carbon_project_")
+                if read(cf(clean_name)) is None:
+                    old = read(cf(st.session_state.current_project)) or {}
+                    write(cf(clean_name), {"__format": "carbon-cut-plan/1", "project": clean_name, "parts": {}, "plans": {}, "offcuts": {},
+                                           "stock": old.get("stock", {}), "config": old.get("config", {})})
                 st.session_state.available_projects.append(clean_name)
                 switch_project(clean_name)
                 st.rerun()

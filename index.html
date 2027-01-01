@@ -15,12 +15,13 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;margin:.4
 #login button{width:100%;margin-top:1rem;min-height:46px;border:0;border-radius:999px;background:#CFB991;color:#000;font-weight:600;font-size:1rem}
 #msg{color:#F85149}
 #auth{position:fixed;right:12px;top:18px;z-index:9999999;padding:.45rem 1rem;border-radius:999px;border:1px solid #2E2E2E;background:#161616;color:#9E9E9E}
+#switch{position:fixed;top:18px;right:112px;z-index:9999999;display:flex;gap:12px;padding:.45rem 1rem;border:1px solid #2E2E2E;border-radius:999px;background:#161616}#switch b{color:#CFB991}#switch a{color:#9E9E9E;text-decoration:none}
 </style></head><body>
 <form id="login" hidden><h1><b class="per">PER</b> Stock Optimizer</h1><p>Team sign-in with your GitHub token.</p>
 <input id="token" type="password" placeholder="Token" autocomplete="current-password" required>
 <label><input id="keep" type="checkbox"> Remember on this device</label>
 <button>Sign in</button><button type="button" id="back">Continue as guest</button><p id="msg"></p></form>
-<div id="root"></div><button id="auth">Sign in</button>
+<div id="root"></div><div id="switch"><b>Foam</b><a href="carbon/">Carbon</a></div><button id="auth">Sign in</button>
 <script type="module">
 const $=id=>document.getElementById(id), KEY="per-stock-auth";
 // data repo: same owner as this site (stockoptimizer.github.io -> stockoptimizer/per-stock-data)
@@ -36,9 +37,11 @@ let token=localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"";
 if(token) try{await check(token)}catch{forget();token=""}
 $("auth").textContent=token?"Sign out":"Sign in";
 $("auth").onclick=()=>{if(token){forget();location.reload()}else $("login").hidden=false};
+const toCarbon=location.search.includes("signin=carbon");
+if(toCarbon) $("login").hidden=false;
 $("back").onclick=()=>$("login").hidden=true;
 $("login").onsubmit=async e=>{e.preventDefault();const t=$("token").value.trim();$("msg").textContent="Checking access…";
-  try{await check(t);($("keep").checked?localStorage:sessionStorage).setItem(KEY,t);location.reload()}catch(x){$("msg").textContent=String(x)}};
+  try{await check(t);($("keep").checked?localStorage:sessionStorage).setItem(KEY,t);toCarbon?location.href="carbon/":location.reload()}catch(x){$("msg").textContent=String(x)}};
 const {mount}=await import("https://cdn.jsdelivr.net/npm/@stlite/browser@1.8.1/build/stlite.js");
 mount({requirements:[],entrypoint:"app.py",
   files:{"app.py":{url:new URL("foam_optimizer.py?v="+Date.now(),location.href).href},"gh.json":JSON.stringify({repo:REPO,token,page:location.hash.slice(1)})},

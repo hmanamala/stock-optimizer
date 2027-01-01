@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon Cut Plan</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjggOCAyOTYgMjk2Ij48ZyBmaWxsPSIjQ0ZCOTkxIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLCAxMDUpIj48cGF0aCBkPSJNIDEyLDEyIEggODQgUSA5OCwxMiA5OCwyNiBWIDMyIEggMTIgWiIgLz48cGF0aCBkPSJNIDEyLDQyIEggOTggViA0OCBRIDk4LDY0IDgyLDY0IEggMzQgViA5MCBIIDEyIFoiIC8+PHJlY3QgeD0iMTE0IiB5PSIxMiIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjIwIiAvPjxwYXRoIGQ9Ik0gMTE0LDQyIEggMTk4IFYgNjAgSCAxMzYgViA3MSBIIDE5OCBWIDkwIEggMTE0IFoiIC8+PHBhdGggZD0iTSAyMTQsMTIgSCAyODYgUSAzMDAsMTIgMzAwLDI2IFYgMzIgSCAyMTQgWiIgLz48cGF0aCBkPSJNIDIxNCw0MiBIIDMwMCBWIDQ4IFEgMzAwLDYzIDI4NCw2MyBIIDI3MCBMIDMwMCw5MCBIIDI3MiBMIDI0NCw2MyBIIDIzNiBWIDkwIEggMjE0IFoiIC8+PC9nPjwvc3ZnPg==">
+<link href="fonts/fonts.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shop-floor tool, plain and exact, numbers first.
+   IDEA: the cutting table — a roll of carbon laid out with chalked pieces.
+   PICTURE: the live roll map, dark twill with gold-outlined pieces, at the top of the plan.
+   COLOUR and TYPE: graphite + Purdue old gold; Barlow Semi Condensed headings, Barlow body, tabular numbers.
+   LAYOUT: tabs; plan = mold picker beside roll maps, then cut list and layup sheets; stacks under 760px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f2ee,#111214);--panel:light-dark(#ffffff,#1a1c1f);--ink:light-dark(#17181b,#ecebe6);
+--mute:light-dark(#5d5f66,#a3a5ab);--line:light-dark(#dcd9cf,#2c2f34);--gold:light-dark(#7d6224,#cfb991);
+--goldf:#cfb991;--carbon:#1d1f23;--warn:light-dark(#a3361c,#ff8a6b);--ok:light-dark(#2f6b3a,#8fd19e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:34px}h2{font-size:24px}h3{font-size:18px}
+header{background:var(--carbon);color:#ecebe6;padding:18px max(4vw,16px) 0}
+header .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+header p{margin:0;color:#b9b7b0;font-size:15px}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav a{flex:none;color:#d8d6cf;text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:600;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding:24px max(4vw,16px) 64px;max-width:1400px;margin:0 auto}
+.note{color:var(--mute);font-size:14px}
+.banner{padding:10px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);margin-bottom:16px}
+.banner.warn{border-color:var(--warn);color:var(--warn)}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card+.card{margin-top:16px}
+.pick label{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.pick .part{font-weight:600;margin-top:10px}
+.pick .mold{padding-left:26px;color:var(--ink)}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=text],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:#b08d3c}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+button.pri{background:#cfb991;color:#17181b;border-color:#b9a274}
+button.danger{color:var(--warn)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid #cfb991;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin:10px 0 12px}
+.stat b{display:block;font-family:"Barlow Semi Condensed";font-size:28px;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.bad b{color:var(--warn)}
+.roll{overflow-x:auto;border-radius:6px;background:var(--carbon)}
+.roll svg{display:block}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-weight:600;color:var(--gold);white-space:nowrap}
+.warnt{color:var(--warn);font-size:14px}
+.sect{margin-top:28px}.sect>h2{margin-bottom:10px}
+.ed td{padding:4px}.ed input,.ed select{min-height:40px;padding:6px 8px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fields label{font-size:13px;color:var(--mute)}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;min-width:80px}
+.meter i{display:block;height:100%;background:#cfb991}
+.meter.low i{background:var(--warn)}
+.sheet{break-inside:avoid}
+
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
+.btn.pri{background:#cfb991;color:#17181b;border-color:#b9a274}
+.linkish{border:0;background:none;padding:0;min-height:0;text-align:left;color:var(--gold);text-decoration:underline;font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid var(--line)}
+.pill.planned{color:var(--gold)}.pill.progress{background:#cfb991;color:#17181b;border-color:#b9a274}.pill.done{color:var(--ok)}.pill.cancelled{color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend i.dash{height:0;border-top:3px dashed #ff6b4a;border-radius:0;vertical-align:3px}
+.steps.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.steps.swipe{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;overscroll-behavior-x:contain}
+.steps.swipe .step{flex:0 0 min(360px,86%);scroll-snap-align:center}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.step.x{border-color:#b9a274}
+.step .sn{font-size:13px;color:var(--mute)}
+.step .pic{background:#1d1f23;border-radius:6px;aspect-ratio:16/10;display:flex;padding:6px}
+.step .pic svg{width:100%;height:100%}
+.step h4{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-size:20px;margin:6px 0 0;line-height:1.15}
+.step .sub{margin:0;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.step .lf{margin:0;font-size:14px;font-weight:600}
+.badge{display:inline-block;padding:1px 8px;border-radius:5px;font-size:13px;font-weight:700}
+.badge.k{background:#5fae6b;color:#0f2613}.badge.d{background:#d9534f;color:#fff}
+.nav2{justify-content:center;margin-top:10px}.nav2 .count{min-width:5em;text-align:center;font-weight:600}
+.meter{position:relative}.meter u{position:absolute;right:0;top:0;height:100%;background:repeating-linear-gradient(45deg,var(--mute) 0 3px,transparent 3px 6px);opacity:.6}
+@media(prefers-reduced-motion:reduce){.steps.swipe{scroll-behavior:auto}}
+.keep{color:var(--ok)}
+details.grp{border-top:1px solid var(--line);padding:4px 0}details.grp>summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;gap:8px;list-style-position:inside}.disp{color:var(--mute)}
+.dir tr.xcut td{background:light-dark(#f6f1e4,#24221d)}.dir td:nth-child(3){min-width:16em}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){h1{font-size:28px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+@media print{header nav,.noprint{display:none}body{background:#fff;color:#000}}
+/* match the foam optimizer */
+:root[data-theme=dark]{--bg:#0D0D0D;--panel:#161616;--line:#2D2D2D}
+body,h1,h2,h3{font-family:'Inter Tight',Barlow,sans-serif}h1,h2,h3{font-weight:500;letter-spacing:-.03em}
+header{background:#0D0D0D;border-bottom:1px solid #2D2D2D}nav a{border-radius:999px;margin-bottom:10px}nav a[aria-current=page]{background:#262626;color:#fff}
+.card{border-radius:16px}button,.btn{border-radius:999px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar a{color:#9E9E9E;text-decoration:none;padding:10px 12px;font-weight:600}.bar a.on{color:#CFB991}.bar select{width:auto}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top"><div class="bar"><svg viewBox="0 0 310 100" width="106" height="34" fill="#CFB991"><path d="M10 12H84Q98 12 98 26V32H10ZM10 42H98V48Q98 64 82 64H32V90H10ZM114 12H200V32H114ZM114 42H200V60H136V71H200V90H114ZM216 12H290Q304 12 304 26V32H216ZM216 42H304V48Q304 63 288 63H274L304 90H276L248 63H238V90H216Z"/></svg><a href="../">Foam</a><a class="on" href="./">Carbon</a></div><div class="bar"><select id="proj" aria-label="Project"></select><button id="newproj" hidden>+ Project</button><button id="signin">Sign in</button></div></div>
+  <nav id="nav"><a href="#plans">Plans</a><a href="#new">New plan</a><a href="#parts">Parts &amp; molds</a><a href="#stock">Carbon stock</a></nav>
+</header>
+<main id="app"><div class="empty">Loading shared data…</div></main>
+<script src="storage.js"></script>
+<script src="importer.js"></script>
+<script>
+{
+/*LOGIC*/
+const ANG=[0,45];
+const WEAVE={twill:'Twill',spread:'Spread tow',plain:'Plain weave',ud:'Unidirectional'};
+const r1=x=>Math.round(x);
+const angTxt=a=>(((+a%90)+90)%90)===45?'±45':'0/90';
+const IN=25.4;
+/* inches to the nearest 1/16: 38-1/2" */
+function fin(mm){if(!isFinite(mm))return'—';let t=Math.round(Math.abs(mm)/IN*16);const w=Math.floor(t/16),f=t%16;let r;if(!f)r=w+'"';else{let n=f,d=16;while(n%2===0){n/=2;d/=2;}r=(w?w+'-':'')+n+'/'+d+'"';}return(mm<0&&t>0?'-':'')+r;}
+const inNum=mm=>(+mm>0?Math.round(+mm/IN*1000)/1000:'');            /* value for an inch input */
+const lenIn=mm=>{const i=mm/IN;return i<120?`${i.toFixed(1)} in`:`${i.toFixed(0)} in (${(i/12).toFixed(1)} ft)`;};
+const rollTxt=mm=>isFinite(mm)?lenIn(mm):'unlimited';
+const mTxt=v=>isFinite(v)?lenIn(v*1000):'unlimited';                  /* stored metres -> inches */
+const aTxt=m2=>`${(m2*1550.0031).toFixed(1)} in²`;
+function layup(part,mold){
+  const out=[];const skip=new Set(mold.skip||[]);const ex=mold.extra||[];
+  const addEx=k=>ex.filter(e=>(+e.after||0)===k).forEach(e=>out.push({src:'extra',ply:'+',mat:e.mat,ang:+e.ang||0,l:+e.l||0,w:+e.w||0,note:e.note||''}));
+  addEx(0);
+  (part.plies||[]).forEach((p,i)=>{if(!skip.has(p.id))out.push({src:'ply',ply:i+1,mat:p.mat,ang:+p.ang||0,l:0,w:0,note:p.note||'',maxN:Math.max(1,Math.min(4,+p.pieces||1))});addEx(i+1);});
+  return out.map((s,i)=>({...s,step:i+1}));
+}
+function bbox(a,b,t){const c=Math.abs(Math.cos(t*Math.PI/180)),s=Math.abs(Math.sin(t*Math.PI/180));return[a*c+b*s,a*s+b*c];}
+function orient(a,b,ang,woven,W){
+  const t0=woven?((ang%90)+90)%90:ang;const cands=woven?[t0,t0+90]:[ang];let best=null;
+  for(const t of cands){const[bx,by]=bbox(a,b,t);if(by<=W+1e-6&&(!best||bx<best.bx-1e-6))best={t,bx,by};}
+  return best;
+}
+/* half of a ±45 piece, cut along the roll direction through its middle; the two halves overlap by the splice.
+   Returned as a polygon in roll axes with its bounding box at the origin (y down). */
+function halfShape(p,splice){const t=-p.t*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  const D=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const X=u*p.a/2,Y=v*p.b/2;return[X*c-Y*s,X*s+Y*c];});
+  const H=clip(D,0,-1,splice/2);if(H.length<3)return null;const x0=Math.min(...H.map(q=>q[0])),y0=Math.min(...H.map(q=>q[1]));return H.map(([x,y])=>[x-x0,y-y0]);}
+function fitPiece(a,b,ang,woven,W,splice){
+  let o=orient(a,b,ang,woven,W);if(o)return{parts:[{a,b,...o}],n:1};
+  for(let n=2;n<=12;n++){
+    for(const dim of['b','a']){
+      const A=dim==='a'?(a+(n-1)*splice)/n:a,B=dim==='b'?(b+(n-1)*splice)/n:b;
+      o=orient(A,B,ang,woven,W);
+      if(o)return{parts:Array.from({length:n},()=>({a:A,b:B,...o})),n,dim};
+    }
+  }
+  return null;
+}
+function buildPlan(sel,parts,stock,shop,ocs){
+  const trim=+shop.trim||0,splice=+shop.splice||0,gap=+shop.gap||0;
+  const byMat={},sheets=[],problems=[];
+  for(const{part,mold}of sel){
+    const steps=layup(part,mold);const qty=Math.max(1,+mold.qty||1);
+    const L=+mold.L||0,Wd=+mold.W||0,D=+mold.D||0;
+    if(!(L>0&&Wd>0)){problems.push(`${part.name} · ${mold.name}: no size yet — import its STEP under Parts & molds`);continue;}
+    const sheet={part,mold,qty,rows:[]};
+    for(const s of steps){
+      const m=stock[s.mat];
+      if(!m){problems.push(`${part.name} · ${mold.name}: step ${s.step} has no carbon picked`);continue;}
+      const patch=s.l>0&&s.w>0;
+      const a=patch?s.l:L+2*D+2*trim,b=patch?s.w:Wd+2*D+2*trim;
+      const row={...s,a,b,patch,ids:[]};sheet.rows.push(row);
+      for(let q=0;q<qty;q++){
+        const f=fitPiece(a,b,s.ang,m.weave!=='ud',+m.width,splice);
+        if(!f){problems.push(`${part.name} · ${mold.name} step ${s.step}: cannot fit on a ${fin(m.width)} roll`);continue;}
+        (byMat[s.mat]=byMat[s.mat]||[]);
+        f.parts.forEach((p,k)=>byMat[s.mat].push({...p,row,q,k,n:f.n,dim:f.dim,part:part.name,mold:mold.name,step:s.step,ply:s.ply,ang:s.ang,maxN:s.maxN||1,a0:a,b0:b}));
+      }
+    }
+    sheets.push(sheet);
+  }
+  /* splitting plies into spliced pieces, kept only when it shortens the roll you pull:
+     - big ±45 pieces may always become two halves (shop rule)
+     - any ply marked "up to N pieces" may become 2..N strips, across or along */
+  const tol=Math.min(+shop.ocTol||0,+shop.trim||0);
+  const minSplit=+shop.split45||0;
+  Object.keys(byMat).forEach(id=>{const m=stock[id];if(!m)return;const woven=m.weave!=='ud';
+    const trial=list=>nest(id,m,list.map(p=>({...p,row:{ids:[]}})),gap,'Z',+shop.maxSheet||0,tol).len;
+    const isD=p=>Math.abs(Math.sin(2*p.t*Math.PI/180))>1e-6;
+    const allow=p=>p.n===1?Math.max(p.maxN||1,woven&&minSplit>0&&isD(p)&&Math.max(p.a,p.b)>=minSplit-1e-6?2:1):1;
+    const cands=byMat[id].filter(p=>allow(p)>1).sort((p,q)=>q.a*q.b-p.a*p.b);if(!cands.length)return;
+    let cur=byMat[id],best=trial(cur);
+    /* halves only pay off when many pieces are halved together (they pair up in rows), so try all at once first */
+    {const hs=cands.filter(p=>woven&&isD(p)&&(p.maxN||1)>=2);if(hs.length>1){let next=cur.filter(q=>!hs.includes(q));let ok=true;
+      for(const p of hs){const H=halfShape(p,splice);if(!H){ok=false;break;}const w=Math.max(...H.map(q=>q[0])),h=Math.max(...H.map(q=>q[1]));if(h>+m.width+1e-6){ok=false;break;}next=next.concat([0,1].map(k=>({...p,shape:H,bx:w,by:h,k,n:2,dim:'diag'})));}
+      if(ok){const L=trial(next);if(L<best-12.7){best=L;cur=next;}}}}
+    for(const p of cands){if(!cur.includes(p))continue;let pick=null;
+      if(woven&&isD(p)&&(p.maxN||1)>=2){const H=halfShape(p,splice);if(H){const w=Math.max(...H.map(q=>q[0])),h=Math.max(...H.map(q=>q[1]));
+        if(h<=+m.width+1e-6){const next=cur.filter(q=>q!==p).concat([0,1].map(k=>({...p,shape:H,bx:w,by:h,k,n:2,dim:'diag'})));const L=trial(next);if(L<best-12.7){best=L;pick=next;}}}}
+      for(let n=2;n<=allow(p);n++)for(const dim of['a','b']){const A=dim==='a'?(p.a+(n-1)*splice)/n:p.a,B=dim==='b'?(p.b+(n-1)*splice)/n:p.b;const o=orient(A,B,p.ang,woven,+m.width);if(!o)continue;
+        const next=cur.filter(q=>q!==p).concat(Array.from({length:n},(_,k)=>({...p,a:A,b:B,...o,k,n,dim})));const L=trial(next);
+        if(L<best-12.7){best=L;pick=next;}}
+      if(pick)cur=pick;}
+    byMat[id]=cur;});
+  /* use stored offcuts first: biggest pieces first, each into the smallest offcut it fits */
+  const pool=(ocs||[]).map(o=>({...o,area:Math.abs(polyArea(o.poly||[]))})).sort((p,q)=>p.area-q.area),fromOc=[];
+  Object.keys(byMat).forEach(id=>{const keep=[];byMat[id].sort((p,q)=>q.a*q.b-p.a*p.b).forEach(p=>{
+      let o=pool.find(o=>!o.taken&&o.mat===id&&o.area>=p.a*p.b&&(o.place=fitInPoly(o.poly,p.a,p.b,p.ang))),sh=0;
+      /* a scrap may be up to the allowed amount short: the piece still has its margin past the part edge */
+      if(!o&&tol>0&&p.n===1){const a=p.a-tol,b=p.b-tol;o=pool.find(o=>!o.taken&&o.mat===id&&o.area>=a*b&&(o.place=fitInPoly(o.poly,a,b,p.ang)));if(o)sh=tol;}
+      if(o){o.taken=true;fromOc.push({...p,a:p.a-sh,b:p.b-sh,short:sh,matId:id,mat:stock[id],oc:{id:o.id,label:o.label,poly:o.poly,place:o.place}});return;}
+      /* a ply allowed in several pieces may come from several scraps, one strip each */
+      if(p.n===1&&(p.maxN||1)>1){for(let n=2;n<=p.maxN;n++)for(const dim of['a','b']){const A=dim==='a'?(p.a+(n-1)*splice)/n:p.a,B=dim==='b'?(p.b+(n-1)*splice)/n:p.b,got=[];
+          for(let k=0;k<n;k++){const o2=pool.find(o=>!o.taken&&!got.some(g=>g.o===o)&&o.mat===id&&o.area>=A*B&&(o.place=fitInPoly(o.poly,A,B,p.ang)));if(!o2)break;got.push({o:o2,place:o2.place});}
+          if(got.length===n){got.forEach((g,k)=>{g.o.taken=true;fromOc.push({...p,a:A,b:B,k,n,dim,short:0,matId:id,mat:stock[id],oc:{id:g.o.id,label:g.o.label,poly:g.o.poly,place:g.place}});});return;}}}
+      keep.push(p);});
+    byMat[id]=keep;if(!keep.length)delete byMat[id];});
+  fromOc.forEach((p,i)=>{p.id='O'+(i+1);p.row.ids.push(p.id);});
+  const mats=Object.keys(byMat).map((id,mi)=>nest(id,stock[id],byMat[id],gap,String.fromCharCode(65+mi),+shop.maxSheet||0,tol));mats.forEach(n=>n.splice=splice);
+  return{mats,sheets,problems,fromOc};
+}
+function nest(id,mat,pcs,gap,letter,maxL=0,tol=0){
+  const W=+mat.width;const secs=[];
+  const isDiag=p=>Math.abs(Math.sin(2*p.t*Math.PI/180))>1e-6;
+  /* angled pieces: parallel strips in a diagonal train, centres on the roll midline */
+  const groups={};pcs.filter(p=>isDiag(p)&&!p.shape).forEach(p=>{const k=((p.t%180)+180)%180;(groups[k]=groups[k]||[]).push(p);});
+  let x0=0;
+  for(const k of Object.keys(groups)){
+    const sn=Math.abs(Math.sin(k*Math.PI/180)),cs=Math.abs(Math.cos(k*Math.PI/180)),cap=B=>(W-B*cs)/sn;
+    /* pieces of about the same width share one diagonal lane, end to end, as long as the lane still fits the roll */
+    const lanes=[];
+    groups[k].slice().sort((p,q)=>q.a-p.a).forEach(p=>{let best=null;
+      for(const ln of lanes){if(Math.abs(ln.b-p.b)>12.7+1e-6)continue;const B=Math.max(ln.b,p.b),A=ln.a+gap+p.a;if(A>cap(B)+1e-6)continue;const sc=cap(B)-A;if(!best||sc<best.sc)best={ln,sc};}
+      if(best){best.ln.a+=gap+p.a;best.ln.b=Math.max(best.ln.b,p.b);best.ln.pcs.push(p);}else lanes.push({a:p.a,b:p.b,pcs:[p]});});
+    lanes.forEach(ln=>{[ln.bx,ln.by]=bbox(ln.a,ln.b,+k);});
+    /* lane order and sliding: lanes may slide along their own direction (staying on the roll) so the
+       sheet is as short as possible; small sets try every order, bigger ones a few good ones */
+    const tn=Math.tan(-k*Math.PI/180);
+    const lay=g=>{const c=[0];for(let i=1;i<g.length;i++)c.push(c[i-1]+(g[i-1].b/2+g[i].b/2+gap)/sn);
+      const h=g.map(p=>p.bx/2),D=g.map(p=>Math.max(0,(W-p.by)/2)*cs/sn);
+      const Lf=Math.min(...g.map((p,i)=>c[i]+D[i]-h[i])),Rt=Math.max(...g.map((p,i)=>c[i]-D[i]+h[i]),Lf+2*Math.max(...h));
+      return{span:Rt-Lf,g,c,h,Lf,d:g.map((p,i)=>{const pref=tn<-1e-9?D[i]:tn>1e-9?-D[i]:0;return Math.min(Math.max(Math.min(Math.max(pref,Lf+h[i]-c[i]),Rt-h[i]-c[i]),-D[i]),D[i]);})};};
+    const bestLay=ls=>{const byLen=ls.slice().sort((p,q)=>q.a-p.a),pyr=[],inv=[];byLen.forEach((p,i)=>i%2?pyr.unshift(p):pyr.push(p));byLen.slice().reverse().forEach((p,i)=>i%2?inv.unshift(p):inv.push(p));
+      let bestL=null;const tryL=g=>{const r=lay(g);if(!bestL||r.span<bestL.span-1e-6)bestL=r;};
+      [pyr,inv,byLen].forEach(tryL);
+      if(ls.length>6){let cur=bestL.g.slice(),imp=true,it=0;while(imp&&it++<20){imp=false;for(let i=0;i<cur.length;i++)for(let j=i+1;j<cur.length;j++){const t=cur.slice();[t[i],t[j]]=[t[j],t[i]];const r=lay(t);if(r.span<bestL.span-1e-6){bestL=r;cur=t;imp=true;}}}}
+      if(ls.length<=6){const perm=(arr,k2)=>{if(k2===arr.length){tryL(arr.slice());return;}for(let i=k2;i<arr.length;i++){[arr[k2],arr[i]]=[arr[i],arr[k2]];perm(arr,k2+1);[arr[k2],arr[i]]=[arr[i],arr[k2]];}};perm(ls.slice(),0);}
+      return bestL;};
+    const sheetsL=[{ls:lanes,r:bestLay(lanes)}];
+    for(const{r:bestL}of sheetsL){
+    const g=bestL.g;g.forEach((ln,i)=>{ln.x=x0+bestL.c[i]+bestL.d[i]-bestL.h[i]-bestL.Lf;ln.y=(W-ln.by)/2+bestL.d[i]*tn;});
+    const end=x0+bestL.span;
+    const th=-k*Math.PI/180,ux=Math.cos(th),uy=Math.sin(th),out=[];
+    g.forEach(ln=>{const lx=ln.x+ln.bx/2,ly=ln.y+ln.by/2;let s0=-ln.a/2;
+      ln.pcs.forEach(p=>{const o=s0+p.a/2;p.x=lx+o*ux-p.bx/2;p.y=ly+o*uy-p.by/2;s0+=p.a+gap;out.push(p);});});
+    /* a long train is handed out in parallelogram sheets: diagonal cuts along the gaps between lanes,
+       each sheet about maxL along the roll edges */
+    let bias=null,vx=-Math.sin(th),vy=Math.cos(th);if(vx<0){vx=-vx;vy=-vy;}
+    const pr=g.map(ln=>(ln.x+ln.bx/2-x0)*vx+(ln.y+ln.by/2)*vy),hb=g.map(ln=>ln.b/2);
+    const band={vx,vy,lanes:g.map((ln,i)=>({n:pr[i],hb:hb[i],pcs:ln.pcs}))};
+    if(maxL>0&&end-x0>maxL+1e-6){
+      const ns=[pr[0]-hb[0]],grp=[[0]];let st0=ns[0];
+      for(let i=1;i<g.length;i++){if((pr[i]+hb[i]-st0)/vx>maxL+1e-6){const bnd=(pr[i-1]+hb[i-1]+pr[i]-hb[i])/2;ns.push(bnd);st0=bnd;grp.push([i]);}else grp[grp.length-1].push(i);}
+      ns.push(pr[g.length-1]+hb[g.length-1]);
+      bias={vx,vy,ns,groups:grp.map(gr=>gr.flatMap(i=>g[i].pcs))};}
+    secs.push({kind:'diag',x:x0,len:end-x0,pcs:out.sort((p,q)=>p.x-q.x),ang:+k,end0:g[0].pcs[0],end1:g[g.length-1].pcs[0],bias,band});x0=end;
+  }}
+  /* straight pieces: first try to fit them into the free corners of the diagonal sheets */
+  let rect=pcs.filter(p=>!isDiag(p)&&!p.shape).sort((p,q)=>q.bx*q.by-p.bx*p.by);
+  /* shaped ±45 halves (a ±45 ply cut in two along the roll direction): rows across the roll, halves
+     alternating point-up / point-down so their slanted edges nest */
+  const shp=pcs.filter(p=>p.shape);
+  if(shp.length){const hmax=Math.max(...shp.map(p=>p.by)),R=Math.max(1,Math.floor((W+gap)/(hmax+gap)));
+    const rot=P=>{const w=Math.max(...P.map(q=>q[0])),h=Math.max(...P.map(q=>q[1]));return P.map(([u,v])=>[w-u,h-v]);};
+    let rows=null;const newSheet=()=>{rows=Array.from({length:R},(_,i)=>({y:i*(hmax+gap),pcs:[],right:0}));};
+    const close=()=>{const tl=Math.max(...rows.map(r=>r.right));if(!(tl>0))return;
+      rows.forEach(r=>r.pcs.forEach(o=>Object.assign(o.p,{shape:o.P,x:x0+o.x,y:o.y,bx:o.w,by:o.h})));
+      secs.push({kind:'diag',tri:true,x:x0,len:tl,pcs:rows.flatMap(r=>r.pcs.map(o=>o.p)).sort((a,b)=>a.x-b.x),ang:45,rows:rows.filter(r=>r.pcs.length).map(r=>({y:r.y,h:hmax})),end0:null,end1:null});x0+=tl;};
+    const placeIn=p=>{let best=null;
+      for(const row of rows)for(const P0 of[p.shape,rot(p.shape)]){const h=Math.max(...P0.map(q=>q[1])),w=Math.max(...P0.map(q=>q[0]));
+        for(const yo of[0,hmax-h]){const placed=row.pcs.map(o=>grow2(o.P.map(([u,v])=>[o.x+u,o.y+v]),gap/2));
+          let x=Math.max(0,row.right-w-gap);const hit=X=>placed.some(Q=>satOverlap(P0.map(([u,v])=>[X+u,row.y+yo+v]),Q));
+          while(hit(x))x+=3;if(x>0){let lo=Math.max(0,x-60);for(let k=0;k<12;k++){const m=(lo+x)/2;if(hit(m))lo=m;else x=m;}}
+          const right=Math.max(row.right,x+w);if(!best||right<best.right-0.5||(Math.abs(right-best.right)<=0.5&&x<best.x))best={row,P:P0,x,y:row.y+yo,right,w,h};}}
+      return best;};
+    /* sheets of about maxL (10% leeway, the limit is a guide): when a half would push the sheet past it, cut the sheet straight and start a new one */
+    newSheet();
+    shp.sort((p,q)=>q.by-p.by||q.bx-p.bx).forEach(p=>{let b=placeIn(p);
+      if(maxL>0&&b.right>maxL*1.1+1e-6&&rows.some(r=>r.pcs.length)){close();newSheet();b=placeIn(p);}
+      b.row.pcs.push({p,P:b.P,x:b.x,y:b.y,w:b.w,h:b.h});b.row.right=b.right;});
+    close();}
+  secs.filter(c=>c.kind==='diag').forEach(c=>{c.fill=[];const obs=c.pcs.map(p=>grow2(corners(p,c.x),gap/2));
+    if(c.bias){const b=c.bias,n0=b.ns[0],n1=b.ns[b.ns.length-1];const band=clip(clip([[0,0],[c.len,0],[c.len,W],[0,W]],b.vx,b.vy,-n0),-b.vx,-b.vy,n1);if(band.length>2)obs.push(band);}
+    rect=rect.filter(p=>{const ob=c.fill.map(f=>grow2(rectPts(f.x-c.x,f.y,f.bx,f.by),gap/2));let at=fitRectFree(c.len,W,p,obs,ob);
+      if(!at&&tol>0&&p.n===1){const q={...p,a:p.a-tol,b:p.b-tol,bx:p.bx-tol,by:p.by-tol};at=fitRectFree(c.len,W,q,obs,ob);if(at)Object.assign(p,{a:q.a,b:q.b,bx:q.bx,by:q.by,short:tol});}
+      if(!at)return true;
+      if(at.rot){[p.bx,p.by]=[p.by,p.bx];p.t+=90;}p.x=c.x+at.x;p.y=at.y;c.fill.push(p);return false;});});
+  /* the rest: cross-cut sections ripped into lanes from the selvedge; each lane is cross-cut into pieces.
+     Woven 0/90 pieces may turn 90° to slot into a lane or into the room under a bigger piece. */
+  const woven=mat.weave!=='ud',len0Max=W;
+  /* greedy packing, tried with a few piece orders and starting turns; the shortest pull wins */
+  const snap=rect.map(p=>[p,p.bx,p.by,p.t]);
+  const pack=(order,longAlong,canGrow)=>{snap.forEach(([p,bx,by,t])=>{p.bx=bx;p.by=by;p.t=t;});
+    const cols=[];
+    for(const p of rect.slice().sort(order)){
+      const opts=[[p.bx,p.by,false]];if(woven&&Math.abs(p.bx-p.by)>0.5)opts.push([p.by,p.bx,true]);
+      /* cheapest spot first: least extra roll pulled, then least cloth left over. The newest sheet may grow longer. */
+      let best=null;const take=o=>{if(!best||o.add<best.add-0.5||(Math.abs(o.add-best.add)<=0.5&&o.sc<best.sc-1e-6))best=o;};
+      cols.forEach((c,ci)=>{const grow=canGrow&&ci===cols.length-1;for(const[w,h,rot]of opts){
+        for(const ln of c.lanes){if(h>ln.h+1e-6)continue;const need=ln.used+w,add=Math.max(0,need-c.len);if(add>0&&(!grow||(maxL>0&&need>maxL+1e-6)))continue;take({add,sc:(ln.h-h)*w+add*(c.used-ln.h),c,ln,rot});}
+        if(c.used+h<=W+1e-6){const add=Math.max(0,w-c.len);if(add>0&&(!grow||(maxL>0&&w>maxL+1e-6)))continue;take({add,sc:Math.max(0,c.len-w)*h*0.5+add*c.used,c,ln:null,rot});}
+      }});
+      for(const[w,h,rot]of opts){if(h>W+1e-6)continue;if(rot!==(longAlong&&p.by>p.bx)&&opts.length>1&&h<=W+1e-6&&opts.some(([w2,h2,r2])=>r2!==rot&&h2<=W+1e-6))continue;
+        take({add:w,sc:w*(W-h)*0.5,c:null,ln:null,rot});}
+      if(!best.c){const x=cols.length?cols[cols.length-1].x+cols[cols.length-1].len:x0;const c={kind:'rect',x,len:0,used:0,lanes:[],pcs:[]};cols.push(c);best.c=c;}
+      if(best.rot){[p.bx,p.by]=[p.by,p.bx];p.t+=90;}
+      const c=best.c;let ln=best.ln;if(!ln){ln={y:c.used,h:p.by,used:0,pcs:[]};c.lanes.push(ln);c.used+=p.by;}
+      p.x=c.x+ln.used;p.y=ln.y;p.x0=ln.used;ln.used+=p.bx;ln.pcs.push(p);c.len=Math.max(c.len,ln.used);
+    }
+    return cols;};
+  const orders=[(p,q)=>q.bx-p.bx||q.by-p.by,(p,q)=>q.bx*q.by-p.bx*p.by,(p,q)=>Math.max(q.bx,q.by)-Math.max(p.bx,p.by)];
+  let bestCols=null,bestKey=null;
+  for(const o of orders)for(const la of[false,true])for(const cg of[true,false]){const cols=pack(o,la,cg);const key=[cols.reduce((s2,c)=>s2+c.len,0),cols.reduce((s2,c)=>s2+c.lanes.length,0)];
+    if(!bestKey||key[0]<bestKey[0]-1||(Math.abs(key[0]-bestKey[0])<=1&&key[1]<bestKey[1]))
+      {bestKey=key;bestCols=cols.map(c=>({...c,lanes:c.lanes.map(l=>({...l,pcs:l.pcs.map(p=>({p,x:p.x,y:p.y,x0:p.x0,bx:p.bx,by:p.by,t:p.t}))}))}));}}
+  /* re-apply the winning layout */
+  for(const c of bestCols){c.lanes.forEach(l=>l.pcs=l.pcs.map(r=>Object.assign(r.p,{x:r.x,y:r.y,x0:r.x0,bx:r.bx,by:r.by,t:r.t})));c.pcs=c.lanes.flatMap(l=>l.pcs);secs.push(c);}
+  let i=0;secs.forEach(c=>{(c.fill||[]).forEach(p=>{p.id=letter+(++i);p.row.ids.push(p.id);});c.pcs.forEach(p=>{p.id=letter+(++i);p.row.ids.push(p.id);});});
+  const len=secs.reduce((s,c)=>s+c.len,0);
+  const area=pcs.reduce((s,p)=>s+(p.shape?Math.abs(polyArea(p.shape)):p.a*p.b),0);
+  return{id,mat,pcs,secs,len,W,area,waste:len?1-area/(len*W):0,letter};
+}
+const nSheets=n=>n.secs.reduce((t,c)=>t+(c.bias?c.bias.groups.length:1),0);
+function rectPts(x,y,w,h){return[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];}
+function grow2(P,d){if(!d)return P;const cx=P.reduce((s,q)=>s+q[0],0)/P.length,cy=P.reduce((s,q)=>s+q[1],0)/P.length;return P.map(([x,y])=>{const dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy)||1;return[x+dx/l*d*1.42,y+dy/l*d*1.42];});}
+function satOverlap(A,B){for(const P of[A,B])for(let i=0;i<P.length;i++){const[a,b]=P[i],[c,d]=P[(i+1)%P.length],nx=d-b,ny=a-c;let a0=1e18,a1=-1e18,b0=1e18,b1=-1e18;for(const[x,y]of A){const v=x*nx+y*ny;a0=Math.min(a0,v);a1=Math.max(a1,v);}for(const[x,y]of B){const v=x*nx+y*ny;b0=Math.min(b0,v);b1=Math.max(b1,v);}if(a1<=b0+1e-6||b1<=a0+1e-6)return false;}return true;}
+const _occ=new WeakMap();
+function occGrid(len,W,obs){/* coarse occupancy grid of the blocked areas, so most spots are ruled out without exact tests */
+  let g=_occ.get(obs);if(g&&g.len===len&&g.W===W)return g;const c=12.7,nx=Math.ceil(len/c),ny=Math.ceil(W/c),A=new Uint8Array(nx*ny);
+  obs.forEach(o=>{const xs=o.map(q=>q[0]),ys=o.map(q=>q[1]);const i0=Math.max(0,Math.floor(Math.min(...xs)/c)),i1=Math.min(nx-1,Math.floor(Math.max(...xs)/c)),j0=Math.max(0,Math.floor(Math.min(...ys)/c)),j1=Math.min(ny-1,Math.floor(Math.max(...ys)/c));
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(A[j*nx+i])continue;const R=rectPts(i*c,j*c,c,c);if(satOverlap(R,o))A[j*nx+i]=1;}});
+  const P=new Int32Array((nx+1)*(ny+1));for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)P[(j+1)*(nx+1)+i+1]=A[j*nx+i]+P[j*(nx+1)+i+1]+P[(j+1)*(nx+1)+i]-P[j*(nx+1)+i];
+  g={len,W,c,nx,ny,P};_occ.set(obs,g);return g;}
+function fitRectFree(len,W,p,obs,extra=[]){
+  /* axis-aligned spot for a 0/90 piece inside a sheet len×W, clear of the diagonal strips; woven cloth may turn 90° */
+  const G=occGrid(len,W,obs),c=G.c,sum=(i0,j0,i1,j1)=>{const w=G.nx+1;return G.P[j1*w+i1]-G.P[j0*w+i1]-G.P[j1*w+i0]+G.P[j0*w+i0];};
+  for(const rot of[false,true]){const w=rot?p.by:p.bx,h=rot?p.bx:p.by;if(w>len+1e-6||h>W+1e-6)continue;
+    const xs=[],ys=[];for(let x=0;x<=len-w+1e-6;x+=c)xs.push(x);xs.push(len-w);for(let y=0;y<=W-h+1e-6;y+=c)ys.push(y);ys.push(W-h);
+    for(const x of xs)for(const y of ys){
+      const i0=Math.max(0,Math.floor(x/c)),j0=Math.max(0,Math.floor(y/c)),i1=Math.min(G.nx,Math.ceil((x+w)/c-1e-9)),j1=Math.min(G.ny,Math.ceil((y+h)/c-1e-9));
+      const busy=sum(i0,j0,i1,j1);if(busy){/* partly covered cells: exact check only when the inner cells are clear */
+        const a0=Math.min(i1,Math.ceil(x/c)),b0=Math.min(j1,Math.ceil(y/c)),a1=Math.max(a0,Math.floor((x+w)/c)),b1=Math.max(b0,Math.floor((y+h)/c));if(sum(a0,b0,a1,b1))continue;}
+      const R=rectPts(x,y,w,h);if(busy&&obs.some(o=>satOverlap(R,o)))continue;if(extra.some(o=>satOverlap(R,o)))continue;
+      return{x:Math.round(x),y:Math.round(y),rot};}}
+  return null;}
+function abbr(t){/* "Rear Wing E2" -> "RW E2", "Pressure side" -> "PS", "Middle BW" -> "Middle BW", "Inner" -> "Inner" */
+  const w=String(t||'').split(/\s+/).filter(Boolean),keep=x=>/\d/.test(x)||/^[A-Z]{2,5}$/.test(x),out=[];
+  for(let i=0;i<w.length;){if(keep(w[i])){out.push(w[i]);i++;continue;}let j=i;while(j<w.length&&!keep(w[j]))j++;out.push(j-i>1?w.slice(i,j).map(x=>x[0].toUpperCase()).join(''):w[i]);i=j;}return out.join(' ');}
+const plabel=p=>{const x=abbr(p.part),y=abbr(p.mold);return(!y||x.split(' ').includes(y)?x:x+' '+y).trim();};
+/* Marking a piece by dimensions instead of coordinates: one start point measured from an edge, then each side
+   as a length and a direction (as in the drawing: ↑ = toward the selvedge, ⟶ = away from the roll end). */
+const ARR=['⟶','↘','↓','↙','⟵','↖','↑','↗'];
+function markTxt(P,o){const E=6,xr=o.xRef||(()=>0),xn=o.xName||'the roll end',ye=o.yEdges||[];
+  const on=(q)=>ye.find(([y])=>Math.abs(q[1]-y)<E);
+  let si=-1,best=1e18;P.forEach((q,i)=>{if(on(q)){const d=q[0]-xr(q[1]);if(d<best){best=d;si=i;}}});
+  let start;
+  if(si>=0){const q=P[si],e=on(q),d=q[0]-xr(q[1]);start=d<E?`Start at the corner of ${e[1]} and ${xn}`:`Start on ${e[1]}, ${fin(d)} from ${xn}`;}
+  else{P.forEach((q,i)=>{const d=q[0]-xr(q[1]);if(d<E&&si<0)si=i;});
+    if(si>=0){const q=P[si],e=ye.reduce((a,b)=>Math.abs(q[1]-b[0])<Math.abs(q[1]-a[0])?b:a,ye[0]);start=`Start on ${xn} edge, ${fin(Math.abs(q[1]-e[0]))} from ${e[1]}`;}
+    else{si=P.reduce((bi,q,i)=>Math.min(...ye.map(([y])=>Math.abs(q[1]-y)))<Math.min(...ye.map(([y])=>Math.abs(P[bi][1]-y)))?i:bi,0);const q=P[si],e=ye.reduce((a,b)=>Math.abs(q[1]-b[0])<Math.abs(q[1]-a[0])?b:a,ye[0]);
+      start=`Start ${fin(q[0]-xr(q[1]))} from ${xn} and ${fin(Math.abs(q[1]-e[0]))} in from ${e[1]}`;}}
+  const n=P.length,sides=[];let slant=false;
+  for(let k=0;k<n;k++){const a=P[(si+k)%n],b=P[(si+k+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<1)continue;
+    const oc=((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8;if(oc%2)slant=true;sides.push(`${fin(L)} ${ARR[oc]}`);}
+  const last=sides.pop();
+  return`${start}. Mark ${sides.join(', then ')}, then ${last} back to the start${slant?' (slanted sides at 45°, use a speed square)':''}`;}
+function corners(p,ox=0){if(p.shape)return p.shape.map(([u,v])=>[p.x-ox+u,p.y+v]);const cx=p.x+p.bx/2-ox,cy=p.y+p.by/2,t=-p.t*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const X=u*p.a/2,Y=v*p.b/2;return[cx+X*c-Y*s,cy+X*s+Y*c];});}
+function clip(P,A,B,C){const out=[],f=([x,y])=>A*x+B*y+C;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],fp=f(p),fq=f(q);if(fp>=0)out.push(p);if((fp>=0)!==(fq>=0)){const t=fp/(fp-fq);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);}}return out;}
+function inside(P,[x,y]){let sg=0;for(let i=0;i<P.length;i++){const[a,b]=P[i],[c,d]=P[(i+1)%P.length];const z=(c-a)*(y-b)-(d-b)*(x-a);if(Math.abs(z)<1e-6)continue;const s=Math.sign(z);if(!sg)sg=s;else if(s!==sg)return false;}return true;}
+function bestSquare(P){if(P.length<3)return 0;const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
+  const fits=s=>{const n=24;for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const x=x0+(w-s)*i/n,y=y0+(h-s)*j/n;if([[x,y],[x+s,y],[x,y+s],[x+s,y+s]].every(q=>inside(P,q)))return true;}return false;};
+  let lo=0,hi=Math.min(w,h);for(let k=0;k<16;k++){const m=(lo+hi)/2;fits(m)?lo=m:hi=m;}return lo;}
+function endRegion(p,ox,len,W,first){
+  const c=corners(p,ox);const e=[[c[0],c[1]],[c[2],c[3]]];const mx=([u,v])=>(u[0]+v[0])/2;
+  const[u,v]=first?(mx(e[0])<mx(e[1])?e[0]:e[1]):(mx(e[0])>mx(e[1])?e[0]:e[1]);
+  let A=v[1]-u[1],B=u[0]-v[0],C=-(A*u[0]+B*u[1]);const cx=p.x+p.bx/2-ox,cy=p.y+p.by/2;if(A*cx+B*cy+C>0){A=-A;B=-B;C=-C;}
+  const R=clip([[0,0],[len,0],[len,W],[0,W]],A,B,C);const xs=R.map(q=>q[0]),ys=R.map(q=>q[1]);
+  return{poly:R,w:R.length?Math.max(...xs)-Math.min(...xs):0,h:R.length?Math.max(...ys)-Math.min(...ys):0,sq:bestSquare(R),tri:true};
+}
+function polyArea(p){let A=0;for(let i=0;i<p.length;i++){const[a,b]=p[i],[c,d]=p[(i+1)%p.length];A+=a*d-b*c;}return A/2;}
+function fitInPoly(poly,a,b,ang){
+  if(!poly||poly.length<3)return null;const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const ths=(((+ang%90)+90)%90)===45?[45,135]:[0,90];
+  for(const th of ths){const r=th*Math.PI/180,c=Math.cos(r),s=Math.sin(r);const C=[[-a/2,-b/2],[a/2,-b/2],[a/2,b/2],[-a/2,b/2]].map(([x,y])=>[x*c-y*s,x*s+y*c]);
+    const hw=Math.max(...C.map(q=>Math.abs(q[0]))),hh=Math.max(...C.map(q=>Math.abs(q[1])));if(2*hw>x1-x0+1e-6||2*hh>y1-y0+1e-6)continue;
+    const n=40;for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const cx=x0+hw+(x1-x0-2*hw)*i/n,cy=y0+hh+(y1-y0-2*hh)*j/n;const Q=C.map(([x,y])=>[x+cx,y+cy]);if(Q.every(q=>inside(poly,q)))return{th,corners:Q.map(([x,y])=>[Math.round(x),Math.round(y)])};}}
+  return null;}
+function directions(n,rollLeft,keep,prefix=''){let kc=0;
+  const steps=[];let left=rollLeft,S=0;const W=n.W;
+  let fc=0;/* far-edge scrap strips get their own F numbers so the R labels stay as before */
+  const off=(o,what)=>{o.keep=o.tri?o.sq>=keep:Math.min(o.w,o.h)>=keep;o.what=what;if(o.keep)o.label=`${prefix}${n.letter}R${++kc}`;return o;};
+  const pid=p=>p.id+(p.n>1?` (${p.k+1}/${p.n})`:'');
+  for(const sec of n.secs){
+    S++;left-=sec.len;const L=fin(sec.len),len=sec.len;
+    if(!sec.bias)steps.push({S,title:`Cross-cut ${L}`,sub:'Full width, measured from the roll end',left:`Roll left: ${rollTxt(left)}`,vis:{type:'cross',len,W,ext:Math.max(0,Math.min(left,len*0.6))}});
+    if(sec.kind==='rect'){
+      let y=0;const done=[];
+      sec.lanes.forEach((ln,li)=>{
+        const lane=ln.h,last=li===sec.lanes.length-1,rem=W-y-lane,p0=ln.pcs[0];
+        const whole=ln.pcs.length===1&&p0.bx>=len-0.5&&p0.by>=lane-0.5;
+        if(last&&rem<0.5){steps.push({S,title:whole?`What’s left is ${pid(p0)} · ${plabel(p0)}`:`Last strip, ${fin(lane)} wide`,sub:'No rip needed',left:`S${S} used up`,vis:{type:'rip',len,W,done:[...done],cur:[y,W],cut:null,label:whole?p0.id:''}});}
+        else{const st={S,title:`Rip ${fin(lane)} → ${whole?pid(p0)+' · '+plabel(p0):'strip'}`,sub:li?'Measure from the edge you just cut':'Measure from the selvedge',left:`S${S} left: ${L} × ${fin(rem)}`,vis:{type:'rip',len,W,done:[...done],cur:[y,y+lane],cut:y+lane,label:whole?p0.id:'strip'}};
+          if(last){st.off=off({w:len,h:rem},`${L} × ${fin(rem)} strip`);st.vis.rest=[y+lane,W];st.vis.restKeep=st.off.keep;}
+          steps.push(st);}
+        done.push([y,y+lane]);y+=lane;
+        if(whole)return;
+        ln.pcs.forEach((p,j)=>{
+          const x=p.x0,lastp=j===ln.pcs.length-1,endRem=len-x-p.bx,nocut=lastp&&endRem<0.5;
+          const st={S,title:nocut?`What’s left of the strip is ${pid(p)} · ${plabel(p)}`:`Cut strip at ${fin(p.bx)} → ${pid(p)} · ${plabel(p)}`,
+            sub:nocut?'No cut needed':x?`Measure from the end you just cut · strip left ${fin(len-x)} × ${fin(lane)}`:`Strip is ${L} × ${fin(lane)}`,
+            left:lastp?'':`${ln.pcs.length-1-j} more in this strip`,vis:{type:'trim',len,lane,x0:x,bx:p.bx,label:p.id,more:!lastp,nocut}};
+          if(lastp&&!nocut){st.off=off({w:endRem,h:lane},`${fin(endRem)} × ${fin(lane)} strip end`);st.vis.keep=st.off.keep;}
+          steps.push(st);
+          if(p.by<lane-0.5){const o=off({w:p.bx,h:lane-p.by},`${fin(p.bx)} × ${fin(lane-p.by)} sliver`);
+            steps.push({S,title:`Trim ${pid(p)} to ${fin(p.by)} wide`,sub:`Piece is ${fin(p.bx)} × ${fin(p.by)} · ${plabel(p)}`,left:'',off:o,vis:{type:'narrow',w:p.bx,H:lane,h:p.by,label:p.id,keep:o.keep}});}
+        });
+      });
+    }else{
+      const polys=sec.pcs.map(p=>corners(p,sec.x));const last=sec.pcs.length-1;
+      const r0=sec.tri?{poly:[],w:0,h:0}:endRegion(sec.end0||sec.pcs[0],sec.x,len,W,true),r1_=sec.tri?{poly:[],w:0,h:0}:endRegion(sec.end1||sec.pcs[last],sec.x,len,W,false);
+      const fills=(sec.fill||[]).map(f=>({p:f,R:rectPts(f.x-sec.x,f.y,f.bx,f.by)}));
+      /* a corner that gave up room to filler pieces is no longer one clean offcut */
+      for(const r of[r0,r1_]){r.used=fills.some(f=>r.poly&&r.poly.length>2&&satOverlap(r.poly,f.R));if(r.used){r.sq=0;r.w=r.w;}}
+      if(!sec.tri)off(r0,r0.used?'corner left after the filler pieces':`corner triangle ≈ ${fin(r0.w)} × ${fin(r0.h)}`);if(!sec.tri)off(r1_,r1_.used?'corner left after the filler pieces':`corner triangle ≈ ${fin(r1_.w)} × ${fin(r1_.h)}`);
+      if(!sec.bias)fills.forEach((f,i)=>{const[[x0,y0],,[x1,y1]]=f.R;steps.push({S,title:`Cut ${pid(f.p)} · ${plabel(f.p)}`,sub:`Corner piece ${fin(f.p.bx)} × ${fin(f.p.by)}${f.p.short?` (${fin(f.p.short)} short to fit)`:''}. ${markTxt(f.R,{yEdges:[[0,'the selvedge'],[W,'the far edge']]})}. Cut it out first`,left:`${fills.length-1-i?fills.length-1-i+' more filler piece'+(fills.length-2-i?'s':'')+', then ':''}the angled strips`,vis:{type:'fill',len,W,polys,fills:fills.map(q=>q.R),cur:i}});});
+      /* leftover along the far edge: pieces are pushed to the selvedge, so the scrap gathers in one strip there */
+      const farStrips=(set,nA,nB,G)=>{const b=sec.band;if(!b)return;const{vx,vy}=b,res=[];
+        const ln=b.lanes.filter(l=>l.pcs.some(p=>set.includes(p)));
+        const clr=ln.map(l=>W-Math.max(...l.pcs.flatMap(p=>polys[sec.pcs.indexOf(p)]||[]).map(q=>q[1]))-3);
+        const used=new Set();
+        for(let t=0;t<2;t++){let best=null;
+          for(let i=0;i<ln.length;i++)for(let j=i;j<ln.length&&!used.has(j);j++){if(used.has(i))break;
+            const h=Math.min(...clr.slice(i,j+1));if(h<=0)continue;
+            const a=Math.max(nA,ln[i].n-ln[i].hb),bb=Math.min(nB,ln[j].n+ln[j].hb),w=(bb-a)/vx-h*Math.abs(vy/vx);
+            if(w<=0||Math.min(w,h)<keep)continue;
+            const P=clip(clip(clip([[0,0],[len,0],[len,W],[0,W]],0,1,-(W-h)),vx,vy,-a),-vx,-vy,bb);
+            if(P.length>2&&(!best||w*h>best.w*best.h))best={i,j,h,w,P};}
+          if(!best)break;for(let k=best.i;k<=best.j;k++)used.add(k);res.push(best);}
+        res.forEach(o=>{const xs=o.P.map(q=>q[0]),over=ln.slice(o.i,o.j+1).flatMap(l=>l.pcs.map(p=>p.id)).join(', ');
+          const of={w:o.w,h:o.h,poly:o.P,keep:true,what:`strip along the far edge, ${fin(o.w)} × ${fin(o.h)} usable (diagonal ends)`,label:`${prefix}${n.letter}F${++fc}`};
+          steps.push({S,G,title:`Cut the scrap strip off past ${over}`,sub:`Snap a line ${fin(o.h)} in from the far edge, from the hole of ${ln[o.i].pcs[0].id} to the hole of ${ln[o.j].pcs[ln[o.j].pcs.length-1].id}, and cut along it`,left:'',off:of,
+            vis:{type:'bias',len,W,polys,line:[[Math.min(...xs),W-o.h],[Math.max(...xs),W-o.h]],cur:o.P,curKeep:of.keep}});});};
+      if(sec.tri){
+        /* shaped halves: rip the rows, then cut each half by its corner marks */
+        const rows=sec.rows||[];const rectP=(y0,y1)=>[[0,y0],[len,y0],[len,y1],[0,y1]];
+        rows.forEach((r,ri)=>{const lastR=ri===rows.length-1,yc=lastR?r.y+r.h:r.y+r.h+3,rem=W-yc;
+          if(lastR&&rem<keep)return;
+          const st={S,title:lastR?`Rip the leftover strip off: ${fin(rem)} from the far edge`:`Rip strip ${ri+1}: ${fin(yc-(ri?rows[ri-1].y+rows[ri-1].h+3:0))} wide`,sub:ri?'Measure from the edge you just cut':'Measure from the selvedge',left:'',
+            vis:{type:'bias',len,W,polys,line:[[0,yc],[len,yc]],cur:lastR?rectP(yc,W):rectP(ri?rows[ri-1].y+rows[ri-1].h+3:0,yc)}};
+          if(lastR){st.off=off({w:len,h:rem},`${L} × ${fin(rem)} strip`);st.vis.curKeep=st.off.keep;}
+          steps.push(st);});
+        const triEdges=p=>{const r=rows.find(r=>p.y>=r.y-1&&p.y<r.y+r.h);const i2=rows.indexOf(r);return[[r?r.y:0,i2?'the strip\'s top edge (the rip)':'the selvedge'],...(i2===rows.length-1&&W-(r.y+r.h)<keep?[[W,'the far edge']]:[[r.y+r.h,'the strip\'s bottom edge (the rip)']])];};
+        sec.pcs.forEach((p,i)=>{steps.push({S,title:`Cut ${pid(p)} · ${plabel(p)}`,sub:`Half ${p.k+1} of 2 of a ±45 ply, cut along the roll through its middle; the straight long edge is the splice edge (halves overlap ${fin(+n.splice||25.4)} on the mold). `+markTxt(polys[i],{yEdges:triEdges(p),xName:'the roll end'})+'. Cut along the lines',
+            left:i===last?`S${S} used up`:`${last-i} more in this sheet`,vis:{type:'diag',len,W,polys,cur:i,regs:[],fills:fills.map(q=>q.R)}});});
+      }else
+      if(sec.bias){
+        /* long diagonal sheet: hand it out one sheet at a time, split by diagonal cuts along the gaps between lanes */
+        const{vx,vy,ns,groups}=sec.bias,E=0.5,rectP=[[0,0],[len,0],[len,W],[0,W]],band=(a,b)=>clip(clip(rectP,vx,vy,-a),-vx,-vy,b);
+        const seg=nn=>{const P=[];const add=(x,y)=>{if(x>=-E&&x<=len+E&&y>=-E&&y<=W+E&&!P.some(q=>Math.hypot(q[0]-x,q[1]-y)<1))P.push([x,y]);};
+          add((nn-vy*0)/vx,0);add((nn-vy*W)/vx,W);if(Math.abs(vy)>1e-9){add(0,nn/vy);add(len,(nn-vx*len)/vy);}return P.slice(0,2);};
+        const ptT=([x,y])=>Math.abs(y)<E?`${fin(x)} along the selvedge`:Math.abs(y-W)<E?`${fin(x)} along the far edge`:Math.abs(x)<E?`${fin(y)} down the roll end`:`${fin(y)} down from the selvedge at ${fin(x)}`;
+        const fillStep=(f,i,arr,fromEnd,G)=>{const[[x0,y0],,[x1,y1]]=f.R;steps.push({S,G,fid:f.p.id,title:`Cut ${pid(f.p)} · ${plabel(f.p)}`,sub:'From the triangle: '+(fromEnd?'turn it so its straight cut edge is on your left, selvedge on top. '+markTxt(f.R.map(([x,y])=>[len-x,y]).reverse(),{yEdges:[[0,'the selvedge'],[W,'the far edge']],xName:'the straight edge'}):markTxt(f.R,{yEdges:[[0,'the selvedge'],[W,'the far edge']]}))+'. Cut it out',left:'',vis:{type:'fill',len,W,polys,fills:arr.map(q=>q.R),cur:arr.indexOf(f)}});};
+        const fS=fills.filter(f=>f.R[0][0]+f.R[2][0]<len),fE=fills.filter(f=>f.R[0][0]+f.R[2][0]>=len);
+        const bn=ns.slice(1,-1),G=groups.length,sL=n2=>{const q=seg(n2);return q.length>1?Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]):0;};
+        const lim=gi=>{let P=rectP;if(gi>0)P=clip(P,vx,vy,-bn[gi-1]);if(gi<G-1)P=clip(P,-vx,-vy,bn[gi]);return P;};
+        const leftX=(gi,y)=>gi>0?Math.max(0,(bn[gi-1]-vy*y)/vx):0;
+        let prev=null;
+        groups.forEach((gp,gi)=>{const lastG=gi===G-1,ids=gp.map(p=>p.id).join(', ');
+          if(!lastG){const sg=seg(bn[gi]);
+            const where=sg.map(q=>{const onSel=Math.abs(q[1])<E,onFar=Math.abs(q[1]-W)<E,pq=prev&&(onSel||onFar)&&prev.find(r=>Math.abs(r[1]-q[1])<E);
+              return pq?`${fin(q[0]-pq[0])} along the ${onSel?'selvedge':'far edge'} from the last diagonal cut`:ptT(q)+(onSel||onFar?' from the roll end':'');});
+            steps.push({S,G:gi,title:`Diagonal cut ${gi+1} of ${G-1} → sheet ${gi+1}: ${ids}`,sub:`Mark ${where.join(' and ')}, snap a line and cut (${fin(sL(bn[gi]))} cut)`,left:'',
+              vis:{type:'bias',len,W,polys,line:sg,cur:lim(gi),done:gi>0?clip(rectP,-vx,-vy,bn[gi-1]):null}});prev=sg;}
+          else{const pS=prev&&prev.find(r=>Math.abs(r[1])<E),pF=prev&&prev.find(r=>Math.abs(r[1]-W)<E);
+            steps.push({S,G:gi,title:`Cross-cut straight → last sheet: ${ids}`,sub:pS&&pF?`${fin(len-pS[0])} along the selvedge, ${fin(len-pF[0])} along the far edge from the last diagonal cut`:`${fin(len)} from the roll end`,left:`Roll left: ${rollTxt(left)}`,
+              vis:{type:'bias',len,W,polys,line:[[len,0],[len,W]],cur:lim(gi),done:gi>0?clip(rectP,-vx,-vy,bn[gi-1]):null}});}
+          if(gi===0)fS.forEach((f,i)=>fillStep(f,i,fS,false,0));
+          const xs=lim(gi).map(q=>q[0]);
+          gp.forEach((p,j)=>{const i=sec.pcs.indexOf(p);
+            const st={S,G:gi,title:`Cut ${pid(p)} at ${angTxt(p.ang)} · ${plabel(p)}`,sub:markTxt(polys[i],{yEdges:[[0,'the selvedge'],[W,'the far edge']],xRef:y=>leftX(gi,y),xName:gi?'this sheet\'s diagonal edge (measured along the roll)':'the roll end'}),
+              left:j===gp.length-1?(lastG?`S${S} used up`:'next: the next diagonal cut'):`${gp.length-1-j} more on this sheet`,
+              vis:{type:'diag',len,W,polys,cur:i,regs:[],fills:fills.map(q=>q.R),win:[Math.min(...xs),Math.max(...xs)]}};
+            if(gi===0&&j===0){st.off=r0;st.vis.regs.push(r0);}
+            if(lastG&&j===gp.length-1){if(st.off)st.off2=r1_;else st.off=r1_;st.vis.regs.push(r1_);st.sliver=true;}
+            steps.push(st);});
+          farStrips(gp,gi>0?bn[gi-1]:-1e9,gi<G-1?bn[gi]:1e9,gi);
+          if(lastG)fE.forEach((f,i)=>fillStep(f,i,fE,true,gi));
+        });
+      }else
+      sec.pcs.forEach((p,i)=>{
+        const regs=[];if(i===0)regs.push(r0);if(i===last)regs.push(r1_);
+        const st={S,title:`Cut ${pid(p)} at ${angTxt(p.ang)} · ${plabel(p)}`,sub:markTxt(polys[i],{yEdges:[[0,'the selvedge'],[W,'the far edge']]}),left:i===last?`S${S} used up`:`${last-i} more in S${S}`,vis:{type:'diag',len,W,polys,cur:i,regs,fills:fills.map(q=>q.R)}};
+        if(i===0)st.off=r0;if(i===last){if(st.off)st.off2=r1_;else st.off=r1_;st.sliver=true;}
+        steps.push(st);
+      });
+      if(!sec.bias)farStrips(sec.pcs,-1e9,1e9,undefined);
+    }
+  }
+  steps.forEach((s,i)=>s.n=i+1);
+  return{steps,left};
+}
+/*END*/
+/*PDF*/
+function travelerPDF(jsPDF,o){
+  const{plan,P,mats,date,imgs}=o;const shop=plan.inputs?.shop||{};
+  const doc=new jsPDF({unit:'pt',format:'letter'});const PW=612,PH=792,M=36,CW=PW-2*M;
+  const ALLOW='—–‘’“”•…·×°';
+  const cl=s=>String(s??'').replace(/↘/g,'down-right').replace(/↙/g,'down-left').replace(/↗/g,'up-right').replace(/↖/g,'up-left').replace(/↓/g,'down').replace(/↑/g,'up').replace(/⟵/g,'left').replace(/⟶/g,'right').replace(/→/g,'->').replace(/≈/g,'~').replace(/≥/g,'>=').replace(/[^\x20-\x7e\xa0-\xff—–‘’“”•…]/g,c=>ALLOW.includes(c)?c:'?');
+  const inch=mm=>{const t=Math.round(mm/25.4*16);const w=Math.floor(t/16),f=t%16;if(!f)return w+'"';let n=f,d=16;while(n%2===0){n/=2;d/=2;}return(w?w+'-':'')+n+'/'+d+'"';};
+  const mmi=mm=>fin(mm);
+  const col={ink:[21,21,21],gold:[207,185,145],goldT:[227,211,166],brown:[47,42,34],green:[30,122,50],blue:[31,95,168],red:[200,50,43],grey:[110,110,110],sheet:[233,233,233],piece:[240,226,191],keep:[214,238,216],disp:[246,211,209],pale:[246,246,246]};
+  const fill=c=>doc.setFillColor(...c),stroke=c=>doc.setDrawColor(...c),tc=c=>doc.setTextColor(...c);
+  const font=(f,st,sz)=>{doc.setFont(f,st);doc.setFontSize(sz);};
+  let y=0,title='';
+  const head=t=>{title=t;fill(col.ink);doc.rect(M,28,CW,52,'F');fill(col.gold);doc.rect(M,28,5,52,'F');
+    let hs=12.5;const ht=cl('PER  //  CARBON CUT PLAN  -  '+t);font('helvetica','bold',hs);while(hs>8&&doc.getTextWidth(ht)>CW-24){hs-=0.5;doc.setFontSize(hs);}tc(col.goldT);doc.text(ht,M+16,48);
+    font('helvetica','normal',8);tc([220,220,220]);
+    doc.text(cl(`Plan: ${plan.name||'Untitled'}  |  Status: ${STATUS[plan.status]||plan.status}  |  Margin ${fin(+shop.trim||0)}  |  Splice ${fin(+shop.splice||0)}  |  Keep offcuts >= ${fin(+shop.keep||0)}  |  Generated: ${date}`),M+16,66,{maxWidth:CW-24});
+    y=96;};
+  const ensure=(h,t)=>{if(y+h>PH-36){doc.addPage();head((t||title).replace(/ \(CONTINUED\)$/,'')+' (CONTINUED)');}};
+  const wrap=(t,w,f,st,sz)=>{font(f,st,sz);return doc.splitTextToSize(cl(t),w);};
+  const poly=(pts,style)=>{if(pts.length<3)return;const d=pts.slice(1).map((p,i)=>[p[0]-pts[i][0],p[1]-pts[i][1]]);doc.lines(d,pts[0][0],pts[0][1],[1,1],style,true);};
+  const dash=on=>on?doc.setLineDashPattern([4,2.5],0):doc.setLineDashPattern([],0);
+  /* ---- page 1: pull checklist ---- */
+  head('SHOP TRAVELER & LAYUP SUMMARY');
+  const totalOps=mats.reduce((s,m)=>s+m.n.secs.length,0),totalSteps=mats.reduce((s,m)=>s+m.D.steps.length,0);
+  const pl=mats.map(({n,D})=>`Roll ${n.letter}: ${n.mat.name} (${fin(+n.mat.width)} wide)  ->  pull ${lenIn(n.len)}  |  ${nSheets(n)} sheet${nSheets(n)>1?'s':''}, ${n.pcs.length} pieces  |  roll after: ${rollTxt(D.left)}`);
+  const plW=pl.flatMap(t=>wrap(t,CW-20,'courier','normal',8.5));
+  const bh=34+plW.length*11;stroke(col.green);doc.setLineWidth(1.2);fill([243,250,244]);doc.rect(M,y,CW,bh,'FD');
+  font('helvetica','bold',10);tc(col.green);doc.text('1. ROLL PULL CHECKLIST - PULL THESE CARBON ROLLS FIRST:',M+10,y+15);
+  font('courier','normal',8.5);tc(col.ink);plW.forEach((t,i)=>doc.text(t,M+10,y+29+i*11));
+  font('courier','bold',8.5);doc.text(`(Total: ${totalOps} cut operations, ${totalSteps} steps)`,M+10,y+bh-6);y+=bh+12;
+  /* roll layout strips */
+  font('helvetica','bold',10);tc(col.ink);doc.text('ROLL LAYOUT (roll end on the left, selvedge on top):',M,y+4);y+=12;
+  mats.forEach(({n})=>{
+    let s=Math.min(50/n.W,(CW-4)/Math.max(n.len,1));const h=n.W*s;ensure(h+34);
+    font('helvetica','bold',8.5);tc(col.grey);doc.text(cl(`Roll ${n.letter} - ${n.mat.name}: ${lenIn(n.len)}`),M,y+8);y+=20;
+    doc.setLineWidth(0.6);stroke(col.ink);fill(col.sheet);doc.rect(M,y,n.len*s,h,'FD');fill([140,140,140]);doc.rect(M,y,n.len*s,1.5,'F');
+    n.pcs.forEach(p=>{fill(col.piece);stroke([150,130,90]);doc.setLineWidth(0.4);poly(corners(p).map(([a,b])=>[M+a*s,y+b*s]),'FD');
+      const fs=Math.min(7,Math.min(p.bx,p.by)*s*0.45);if(fs>=4.5){font('helvetica','bold',fs);tc(col.ink);doc.text(p.id,M+(p.x+p.bx/2)*s,y+(p.y+p.by/2)*s+fs*0.35,{align:'center'});}});
+    stroke(col.red);doc.setLineWidth(0.8);dash(true);n.secs.forEach((c,i)=>{const x=M+(c.x+c.len)*s;doc.line(x,y-3,x,y+h+3);font('helvetica','bold',6.5);tc(col.red);doc.text('S'+(i+1),M+c.x*s+2,y-2);});dash(false);
+    y+=h+12;});
+  /* ---- layup stackup ---- */
+  ensure(40);font('helvetica','bold',10.5);tc(col.ink);doc.text('2. LAYUP STACKUP PER MOLD (MOLD SURFACE -> BAG SIDE):',M,y+6);y+=14;
+  P.sheets.forEach(sh=>{
+    const rows=sh.rows.map((r,i)=>`Step ${r.step}${i===0?' (MOLD SURFACE)':i===sh.rows.length-1?' (BAG SIDE)':''}:  ${r.src==='extra'?'Mold extra':'Ply '+r.ply}  |  ${(P.stockSnap||{})[r.mat]?.name||'?'}  |  ${angTxt(r.ang)}  |  ${fin(r.a)} x ${fin(r.b)}${r.patch?' (patch)':''}  |  pieces ${r.ids.join(', ')||'-'}${r.note?'  |  '+r.note:''}`);
+    const lines=rows.flatMap(t=>wrap(t,CW-20,'courier','normal',8));const h=22+lines.length*10.5+10;ensure(h+8,'SHOP TRAVELER & LAYUP SUMMARY');
+    fill(col.brown);doc.rect(M,y,CW,20,'F');font('helvetica','bold',9);tc(col.goldT);
+    doc.text(cl(`PART: ${sh.part.name}  |  MOLD: ${sh.mold.name}  |  Mold ${fin(+sh.mold.L)} x ${fin(+sh.mold.W)}${+sh.mold.D?' x '+fin(+sh.mold.D)+' deep':''}  |  ${sh.qty} part${sh.qty>1?'s':''}`),M+8,y+13.5,{maxWidth:CW-16});
+    fill(col.pale);stroke([180,180,180]);doc.setLineWidth(0.6);doc.rect(M,y+20,CW,h-20,'FD');font('courier','normal',8);tc(col.ink);lines.forEach((t,i)=>doc.text(t,M+10,y+34+i*10.5));y+=h+8;});
+  /* ---- pieces from stored offcuts ---- */
+  if(P.fromOc&&P.fromOc.length){ensure(40);font('helvetica','bold',10.5);tc(col.ink);doc.text('3. PIECES FROM STORED OFFCUTS (NO NEW ROLL):',M,y+6);y+=14;
+    P.fromOc.forEach(p=>{const t=`${p.id}: take offcut '${p.oc.label||'?'}' (${p.mat?.name||''}). Cut ${fin(p.a)} x ${fin(p.b)} at ${angTxt(p.ang)} for ${p.part} - ${p.mold}, layup step ${p.step}. Mark corners from the offcut's top-left corner as drawn (x along its roll-direction arrow, y across): ${p.oc.place.corners.map((c,i)=>'ABCD'[i]+' ('+fin(c[0])+', '+fin(c[1])+')').join('  ')}`;
+      const L=wrap(t,CW-20,'courier','normal',8);const h=L.length*10.5+12;ensure(h+6);fill([243,248,252]);stroke([150,170,200]);doc.setLineWidth(0.6);doc.rect(M,y,CW,h,'FD');font('courier','normal',8);tc(col.ink);L.forEach((l,i)=>doc.text(l,M+10,y+14+i*10.5));y+=h+6;});}
+  /* ---- cut operations ---- */
+  doc.addPage();head('CUTTING INSTRUCTIONS & SHARPIE LABELS');
+  let op=0;
+  mats.forEach(({n,D})=>{let rem=0;
+    n.secs.forEach((sec,si)=>{const S=si+1,all=D.steps.filter(s=>s.S===S),W=n.W;
+      const parts=sec.bias?sec.bias.groups.map((gp,gi)=>{const st=all.filter(s=>s.G===gi),pv=st.find(s=>s.vis.type==='bias')?.vis.cur;const xs2=pv.map(q=>q[0]);return{steps:st,pcs:gp,poly:pv,gi,G:sec.bias.groups.length,ox:Math.min(...xs2),len:Math.max(...xs2)-Math.min(...xs2)};}):[{steps:all,pcs:sec.pcs,poly:null,ox:0,len:sec.len}];
+      parts.forEach(part=>{
+      op++;const steps=part.steps,len=part.len,ox=part.ox,pcsL=part.pcs,fillL=part.poly?(sec.fill||[]).filter(f=>steps.some(st=>st.fid===f.id)):(sec.fill||[]);const TX=M+272,TW=CW-280;
+      const xs=steps[0];
+      const L=[];const add=(t,f,st,sz,c,gap=0)=>wrap(t,TW,f,st,sz).forEach((w,i)=>L.push({t:w,f,st,sz,c,gap:i?0:gap}));
+      add(`SOURCE: Roll ${n.letter} - ${n.mat.name} (${fin(+n.mat.width)} wide)`,'helvetica','bold',10,col.ink);
+      add(part.poly?`Diagonal sheet ${part.gi+1} of ${part.G} from a ${mmi(sec.len)} run: about ${fin(len)} along the roll, cut on the diagonal (see steps).`:`Cross-cut from the roll end: ${mmi(len)}  x  full ${fin(W)} width.  ${xs.left}.`,'helvetica','normal',8.5,col.grey,2);
+      add('FINISHED PIECES:  '+fillL.concat(pcsL).map(p=>`${p.id} (${plabel(p)}) ${fin(p.a)} x ${fin(p.b)} @ ${angTxt(p.ang)}`).join(',  '),'helvetica','bold',9,col.green,4);
+      add('Numbered dashed lines on the drawing are the cuts, in the order of the steps below. Measurements start from the edges named on each step picture: roll end, selvedge, far edge.','helvetica','normal',8,col.grey,6);
+      const offs=[];steps.forEach(s=>[s.off,s.off2].forEach(o=>{if(o)offs.push(o);}));
+      offs.forEach(o=>{if(o.keep){rem++;o.label=o.label||`${n.letter}-R${rem}`;}});
+      const lab=fillL.concat(pcsL).map(p=>`[ ${p.id}  ${p.part} - ${p.mold}${p.q>0?' #'+(p.q+1):''} - LAYUP STEP ${p.step} (${angTxt(p.ang)})${p.n>1?' - SPLICE '+(p.k+1)+'/'+p.n:''} ]`).flatMap(t=>wrap(t,CW-24,'courier','normal',7.6));
+      const textH=L.reduce((h,l)=>h+l.sz*1.28+l.gap,0);
+      const sc0=Math.min(175/len,250/W),cardH=Math.max(W*sc0+110,36+textH+16);
+      ensure(cardH+10);
+      const top=y;fill([250,250,250]);stroke([170,170,170]);doc.setLineWidth(0.8);doc.rect(M,top,CW,cardH,'FD');
+      fill(col.ink);doc.rect(M,top,CW,20,'F');font('helvetica','bold',9.5);tc(col.goldT);
+      doc.text(cl(`CUT OPERATION #${op}  -  Sheet ${n.letter}-S${S}${part.poly?'-'+(part.gi+1):''}  |  ${n.mat.name}  |  ${fillL.length+pcsL.length} piece${fillL.length+pcsL.length>1?'s':''}: ${fillL.concat(pcsL).map(p=>p.id).join(', ')}`),M+8,top+13.5,{maxWidth:CW-16});
+      /* text column */
+      let ty=top+36;L.forEach(l=>{ty+=l.gap;font(l.f,l.st,l.sz);tc(l.c);doc.text(l.t,TX,ty);ty+=l.sz*1.28;});
+      /* drawing */
+      const bx=M+44,by=top+48,s=sc0,dw=len*s,dh=W*s;
+      const X=v=>bx+(v-ox)*s,Y=v=>by+v*s;
+      doc.setLineWidth(0.8);stroke(col.ink);fill(col.sheet);if(part.poly)poly(part.poly.map(([a,b])=>[X(a),Y(b)]),'FD');else doc.rect(bx,by,dw,dh,'FD');
+      if(sec.kind==='rect'){const offOf=(t,lab)=>steps.find(st=>st.vis.type===t&&st.vis.label===lab)?.off;let yy=0;
+        sec.lanes.forEach(ln=>{ln.pcs.forEach((p,j)=>{fill(col.piece);doc.rect(X(p.x0),Y(ln.y),p.bx*s,p.by*s,'F');
+            if(p.by<ln.h-0.5){const o=offOf('narrow',p.id);fill(o&&o.keep?col.keep:col.disp);doc.rect(X(p.x0),Y(ln.y+p.by),p.bx*s,(ln.h-p.by)*s,'F');}
+            const fs=Math.min(9,p.by*s*0.55,p.bx*s*0.3);if(fs>=4){font('helvetica','bold',fs);tc(col.ink);doc.text(p.id,X(p.x0+p.bx/2),Y(ln.y+p.by/2)+fs*0.35,{align:'center'});}});
+          if(ln.used<len-0.5){const o=offOf('trim',ln.pcs[ln.pcs.length-1].id);fill(o&&o.keep?col.keep:col.disp);doc.rect(X(ln.used),Y(ln.y),(len-ln.used)*s,ln.h*s,'F');}
+          yy=ln.y+ln.h;});
+        if(yy<W-0.5){const o=[...steps].reverse().find(st=>st.vis.rest)?.off;fill(o&&o.keep?col.keep:col.disp);doc.rect(X(0),Y(yy),dw,(W-yy)*s,'F');}}
+      else{steps.flatMap(st=>st.vis.regs||[]).concat(steps.filter(st=>st.vis.type==='bias'&&st.vis.curKeep!=null&&st.vis.line&&Math.abs(st.vis.line[0][1]-st.vis.line[1][1])<1e-6).map(st=>({poly:st.vis.cur,keep:st.vis.curKeep}))).forEach(r=>{if(r.poly&&r.poly.length>2){fill(r.keep?col.keep:col.disp);poly(r.poly.map(([a,b])=>[X(a),Y(b)]),'F');}});
+        fillL.forEach(p=>{fill(col.piece);stroke([150,130,90]);doc.setLineWidth(0.4);doc.rect(X(p.x-sec.x),Y(p.y),p.bx*s,p.by*s,'FD');font('helvetica','bold',7);tc(col.ink);doc.text(p.id,X(p.x-sec.x+p.bx/2),Y(p.y+p.by/2)+2.5,{align:'center'});});
+        pcsL.forEach(p=>{fill(col.piece);stroke([150,130,90]);doc.setLineWidth(0.4);const c=corners(p,sec.x);poly(c.map(([a,b])=>[X(a),Y(b)]),'FD');const cx=c.reduce((q,z)=>q+z[0],0)/4,cy=c.reduce((q,z)=>q+z[1],0)/4;font('helvetica','bold',7);tc(col.ink);doc.text(p.id,X(cx),Y(cy)+2.5,{align:'center'});});}
+      stroke(col.ink);doc.setLineWidth(0.8);dash(false);if(part.poly)poly(part.poly.map(([a,b])=>[X(a),Y(b)]),'S');else doc.rect(bx,by,dw,dh,'S');fill([130,130,130]);doc.rect(bx,by,dw,1.6,'F');
+      /* numbered cut lines */
+      const tag=(k,x,y2,c)=>{fill([255,255,255]);stroke(c);doc.setLineWidth(0.7);doc.circle(x,y2,5,'FD');font('helvetica','bold',6.5);tc(c);doc.text(String(k),x,y2+2.3,{align:'center'});};
+      steps.forEach((st,i)=>{const c=i%2?col.blue:col.red,k=i+1,v=st.vis;stroke(c);doc.setLineWidth(1.1);dash(true);
+        if(v.type==='cross'){doc.line(X(len),by-6,X(len),by+dh+6);dash(false);tag(k,X(len),by+dh+12,c);}
+        else if(v.type==='rip'&&v.cut!=null){doc.line(bx-6,Y(v.cut),bx+dw+6,Y(v.cut));dash(false);tag(k,bx-12,Y(v.cut),c);}
+        else if(v.type==='trim'&&!v.nocut){const pp=sec.pcs.find(p=>p.id===v.label);const y0=pp?pp.y:0,xe=(v.x0||0)+v.bx;doc.line(X(xe),Y(y0)-3,X(xe),Y(y0+v.lane)+3);dash(false);tag(k,X(xe)+9,Y(y0+v.lane/2),c);}
+        else if(v.type==='narrow'){const pp=sec.pcs.find(p=>p.id===v.label);if(pp){doc.line(X(pp.x0)-3,Y(pp.y+v.h),X(pp.x0+v.w)+3,Y(pp.y+v.h));}dash(false);if(pp)tag(k,X(pp.x0)-9,Y(pp.y+v.h),c);}
+        else if(v.type==='fill'){const F=v.fills[v.cur].map(([a,b])=>[X(a),Y(b)]);poly(F,'S');dash(false);tag(k,(F[0][0]+F[2][0])/2,(F[0][1]+F[2][1])/2,c);}
+        else if(v.type==='bias'&&v.line&&v.line.length>1){const[[a1,b1],[a2,b2]]=v.line;doc.line(X(a1),Y(b1),X(a2),Y(b2));dash(false);tag(k,X((a1+a2)/2)+8,Y((b1+b2)/2),c);}
+        else if(v.type==='diag'){const P2=v.polys[v.cur].map(([a,b])=>[X(a),Y(b)]);poly(P2,'S');dash(false);tag(k,(P2[0][0]+P2[3][0])/2,(P2[0][1]+P2[3][1])/2+ (i%2?8:-8),c);}
+        dash(false);});
+      /* dimensions */
+      stroke(col.green);doc.setLineWidth(0.6);doc.line(bx,by-12,bx+dw,by-12);doc.line(bx,by-15,bx,by-9);doc.line(bx+dw,by-15,bx+dw,by-9);
+      font('helvetica','bold',8);tc(col.green);doc.text(fin(len),bx+dw/2,by-15,{align:'center'});
+      stroke(col.ink);doc.line(bx+dw+20,by,bx+dw+20,by+dh);doc.line(bx+dw+17,by,bx+dw+23,by);doc.line(bx+dw+17,by+dh,bx+dw+23,by+dh);
+      font('helvetica','bold',7.5);tc(col.ink);doc.text(fin(W),bx+dw+25,by+dh/2+2.5);
+      font('helvetica','normal',6.5);tc(col.grey);doc.text('selvedge',bx,by-3);doc.text('far edge',bx,by+dh+8);{const lx=part.poly?Math.min(...part.poly.filter(q=>Math.abs(q[1]-W/2)<W/2+1).map(q=>X(q[0]))):bx;doc.text(part.poly&&part.gi>0?'diagonal cut':'roll end',lx-4,by+dh/2,{angle:90,align:'center'});}
+      font('helvetica','bold',8);tc(col.ink);doc.text(cl(part.poly?`Sheet ${n.letter}-S${S}-${part.gi+1}: diagonal, ${fin((xx=>Math.max(...xx)-Math.min(...xx))(part.poly.filter(q=>q[1]<0.5).map(q=>q[0])))} along the selvedge`:`Sheet ${n.letter}-S${S}: ${fin(len)} x ${fin(W)}`),bx,by+dh+28);
+      font('helvetica','normal',7);tc(col.grey);doc.text(doc.splitTextToSize('Tan = pieces  |  green = keep  |  red = dispose  |  numbered dashed lines = cuts in order',200),M+8,by+dh+40);
+      y=top+cardH+10;
+      /* steps, one row each, with the same picture as the step card in the app; rows never split across pages */
+      const opName=`Sheet ${n.letter}-S${S}${part.poly?'-'+(part.gi+1):''}`;
+      ensure(30);font('helvetica','bold',10);tc(col.ink);doc.text(cl(`CUT STEPS - ${opName}`),M,y+8);y+=16;
+      const IW=190,TXs=M+IW+18,TWs=CW-IW-26;
+      steps.forEach((st,i)=>{const im=imgs&&imgs.get(st);let ih=0,iw=0;if(im){iw=IW;ih=iw*im.h/im.w;if(ih>110){ih=110;iw=ih*im.w/im.h;}}
+        const tl=wrap(`${i+1})  ${st.title}`,TWs,'helvetica','bold',9.5),sl=wrap(st.sub+'.',TWs,'helvetica','normal',8.5);
+        const ol=[st.off,st.off2].filter(Boolean).flatMap(o=>wrap(o.keep?`KEEP: write '${o.label}' + roll-direction arrow on it - ${o.what} -> offcut bin`:`DISPOSE: ${o.what}`,TWs,'helvetica','bold',8).map(t=>({t,keep:o.keep})));
+        const lh=st.left?wrap(st.left,TWs,'helvetica','normal',8):[];
+        const th=tl.length*12+sl.length*10.5+ol.length*10+lh.length*10+6,rh=Math.max(ih+10,th+10);
+        ensure(rh+6,title);const c=i%2?col.blue:col.red;
+        fill([252,252,252]);stroke([200,200,200]);doc.setLineWidth(0.6);doc.rect(M,y,CW,rh,'FD');fill(c);doc.rect(M,y,3,rh,'F');
+        if(im)doc.addImage(im.data,'JPEG',M+8,y+5,iw,ih);
+        let yy=y+14;font('helvetica','bold',9.5);tc(c);tl.forEach(t=>{doc.text(t,TXs,yy);yy+=12;});
+        font('helvetica','normal',8.5);tc(col.ink);sl.forEach(t=>{doc.text(t,TXs,yy);yy+=10.5;});
+        ol.forEach(o=>{font('helvetica','bold',8);tc(o.keep?col.green:col.red);doc.text(o.t,TXs,yy);yy+=10;});
+        font('helvetica','normal',8);tc(col.grey);lh.forEach(t=>{doc.text(t,TXs,yy);yy+=10;});
+        y+=rh+5;});
+      if(sec.kind==='diag'){ensure(14);font('helvetica','bold',8);tc(col.red);doc.text('DISPOSE: thin slivers between the angled pieces',M,y+8);y+=14;}
+      /* sharpie labels */
+      ensure(24+Math.min(lab.length,4)*9.6);font('helvetica','bold',8);tc([122,90,20]);doc.text('WRITE ON EACH PIECE (BACKING PAPER) WITH SHARPIE:',M,y+8);y+=14;
+      lab.forEach(t=>{ensure(11);fill([255,245,214]);doc.rect(M,y,CW,10.5,'F');font('courier','normal',7.6);tc(col.ink);doc.text(t,M+6,y+7.5);y+=10.5;});
+      y+=12;
+    });});});
+  const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);font('helvetica','normal',7.5);tc(col.grey);doc.text(`Page ${i} of ${np}`,PW-M,PH-18,{align:'right'});doc.text(cl(plan.name||''),M,PH-18);}
+  return doc;
+}
+/*ENDPDF*/
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);const app=$('#app');
+const S={parts:{},stock:{},plans:{},offcuts:{},shop:{trim:50.8,splice:25.4,gap:6.35,keep:203.2,split45:609.6,maxSheet:1778,ocTol:25.4},loaded:false,sel:new Set(),edit:null,draft:null,canEdit:false,canWrite:true,me:null,names:{},err:'',open:null,view:matchMedia('(max-width:760px)').matches?'swipe':'grid',showClosed:false};
+let db=null,user=null;
+const uid=()=>Math.random().toString(36).slice(2,10);
+const matName=id=>S.stock[id]?S.stock[id].name:'(removed carbon)';
+const sumUse=(id,st)=>Object.values(S.plans).filter(p=>st.includes(p.status)).reduce((s,p)=>s+(+(p.use||{})[id]||0),0);
+const used=id=>sumUse(id,['done']);
+const reserved=id=>sumUse(id,['planned','progress']);
+const left=id=>S.stock[id]?.unlimited?Infinity:(+S.stock[id]?.received||0)-used(id);
+const avail=id=>left(id)-reserved(id);
+const planPrefix=id=>String(id||'').slice(0,3).toUpperCase()+'-';
+function freeOffcuts(except){const res=new Set();Object.entries(S.plans).forEach(([pid,p])=>{if(pid!==except&&['planned','progress'].includes(p.status))(p.ocUsed||[]).forEach(o=>res.add(o));});
+  return Object.entries(S.offcuts).filter(([id,o])=>o.status!=='used'&&!res.has(id)).map(([id,o])=>({id,mat:o.mat,label:o.label,poly:o.poly}));}
+function ocDesc(o){const xs=(o.poly||[]).map(q=>q[0]),ys=(o.poly||[]).map(q=>q[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);return`${(o.poly||[]).length===4&&Math.abs(Math.abs(polyArea(o.poly))-w*h)<1?'rectangle':'piece'} ${fin(w)} × ${fin(h)}`;}
+function ocSVG(poly,corners){const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,m=Math.max(w,h)*0.06;
+  const pt=a=>a.map(([x,y])=>`${(x-x0).toFixed(0)},${(y-y0).toFixed(0)}`).join(' ');const fs=Math.max(w,h)/16;
+  return`<svg viewBox="${-m} ${-m} ${w+2*m} ${h+2*m}" role="img" aria-hidden="true"><polygon points="${pt(poly)}" fill="#62666e"/>${corners?`<polygon points="${pt(corners)}" fill="#cfb991" stroke="#ff6b4a" stroke-width="${fs/5}" stroke-dasharray="${fs/2} ${fs/3}"/>${corners.map(([x,y],i)=>`<text x="${(x-x0).toFixed(0)}" y="${(y-y0).toFixed(0)}" font-size="${fs}" fill="#fff" font-family="Barlow Semi Condensed" font-weight="700" text-anchor="middle">${'ABCD'[i]}</text>`).join('')}`:''}<path d="M0,${-m*0.4} H${(w*0.25).toFixed(0)}" stroke="#a3a5ab" stroke-width="${fs/6}"/><text x="${(w*0.27).toFixed(0)}" y="${(-m*0.2).toFixed(0)}" font-size="${fs*0.8}" fill="#a3a5ab" font-family="Barlow">roll direction →</text></svg>`;}
+function ocHTML(P){if(!P.fromOc||!P.fromOc.length)return'';
+  return`<div class="sect"><h2>From stored offcuts</h2><p class="note">These pieces come from leftovers in the offcut bin, so they use no new roll. Corners are measured from the offcut’s top-left corner as drawn: x along its roll-direction arrow, y across from that edge.</p><div class="steps grid">${P.fromOc.map(p=>`<article class="step"><div class="sn">${esc(p.id)} · ${esc(p.mat?.name||'')}</div><div class="pic">${ocSVG(p.oc.poly,p.oc.place.corners)}</div><h4>Take offcut ${esc(p.oc.label||'')} → ${esc(p.id)} · ${esc(plabel(p))}</h4><p class="sub">${esc(p.part)} · ${esc(p.mold)} · layup step ${p.step} · ${angTxt(p.ang)} · cut ${fin(p.a)} × ${fin(p.b)}${p.short?` (${fin(p.short)} short to fit the scrap; still ${fin(+(P.shop||S.shop).trim-p.short/2)} past the part edge)`:''}</p><p class="lf">Mark ${p.oc.place.corners.map((c,i)=>'ABCD'[i]+' ('+fin(c[0])+', '+fin(c[1])+')').join(' · ')}</p></article>`).join('')}</div></div>`;}
+async function ocDone(id){const pl=S.plans[id];if(!pl)return;const P=planCompute(pl),keep=+(pl.inputs?.shop?.keep??S.shop.keep)||0,pre=planPrefix(id),now=new Date().toISOString();
+  for(const n of P.mats){const D=directions(n,Infinity,keep,pre);for(const st of D.steps)for(const o of[st.off,st.off2]){if(!o||!o.keep)continue;
+    let poly=o.poly&&o.poly.length>2?o.poly:[[0,0],[o.w,0],[o.w,o.h],[0,o.h]];const mx=Math.min(...poly.map(q=>q[0])),my=Math.min(...poly.map(q=>q[1]));poly=poly.map(([x,y])=>[Math.round((x-mx)*10)/10,Math.round((y-my)*10)/10]);
+    await db.collection('offcuts').doc((id+'-'+o.label).replace(/[^\w.:@+~-]/g,'_')).set({mat:n.id,label:o.label,poly,from:id,status:'free',created:now});}}
+  for(const oid of pl.ocUsed||[])if(S.offcuts[oid])await db.collection('offcuts').doc(oid).update({status:'used',usedBy:id});}
+async function ocUndo(id){const pl=S.plans[id];for(const[oid,o]of Object.entries(S.offcuts)){if(o.from===id&&o.status!=='used')await db.collection('offcuts').doc(oid).delete();}
+  for(const oid of(pl&&pl.ocUsed)||[])if(S.offcuts[oid])await db.collection('offcuts').doc(oid).update({status:'free',usedBy:''});}
+const STATUS={planned:'Planned',progress:'In progress',done:'Done',cancelled:'Cancelled'};
+const fmtDate=d=>{try{return new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'})}catch(e){return''}};
+function route(){const h=(location.hash||'').slice(1);return['new','plans','parts','stock'].includes(h)?h:'plans';}
+function render(){
+  if(S.loaded)sessionStorage.setItem("ccp.open",S.open||"");
+  const r=route();document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+r)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  if(!db){app.innerHTML=`<div class="card empty">${S.err?esc(S.err):'Loading shared data…'}</div>`;return;}
+  if(!S.loaded){app.innerHTML=`<div class="card empty">${S.slow?'Shared data can’t be reached yet. It will appear when the connection comes back.':'Loading shared data…'}</div>`;return;}
+  const keepScroll=[...app.querySelectorAll('.steps')].map(e=>[e.dataset.mat,e.scrollLeft]);
+  app.innerHTML=(S.err?`<div class="banner warn">${esc(S.err)}</div>`:'')+({new:vNew,plans:vPlans,parts:vParts,stock:vStock}[r])();
+  keepScroll.forEach(([m,x])=>{const e=app.querySelector(`.steps[data-mat="${m}"]`);if(e)e.scrollLeft=x;});
+  app.querySelectorAll('.steps').forEach(updCount);
+}
+/* ---------- drawings ---------- */
+const C={sheet:'#62666e',done:'#24262a',cur:'#cfb991',cut:'#ff6b4a',keep:'#5fae6b',disp:'#d9534f',edge:'#9a978f',roll:'#2a2c30'};
+function rollSVG(n){
+  const T=20,H=200,k=H/n.W,Wpx=Math.max(n.len*k,40);
+  const pcs=n.pcs.map(p=>{const pts=corners(p).map(([x,y])=>(x*k).toFixed(1)+','+(T+y*k).toFixed(1)).join(' ');
+    const cx=(p.x+p.bx/2)*k,cy=T+(p.y+p.by/2)*k,fs=Math.max(10,Math.min(16,Math.min(p.bx,p.by)*k/3));
+    const two=Math.min(p.bx,p.by)*k>34,lab=esc(plabel(p));
+    return`<g><title>${esc(p.id)} · ${esc(p.part)} · ${esc(p.mold)} · ${fin(p.a)} × ${fin(p.b)}</title><polygon points="${pts}" fill="rgba(207,185,145,.16)" stroke="#cfb991" stroke-width="1.5"/><text x="${cx.toFixed(1)}" y="${(cy+(two?-2:fs/3)).toFixed(1)}" font-size="${fs.toFixed(0)}" text-anchor="middle" fill="#f3e9d2" font-family="Barlow Semi Condensed" font-weight="700">${esc(p.id)}</text>${two?`<text x="${cx.toFixed(1)}" y="${(cy+fs*0.9).toFixed(1)}" font-size="${Math.max(9,fs*0.72).toFixed(0)}" text-anchor="middle" fill="#d9cfb8" font-family="Barlow Semi Condensed">${lab}</text>`:''}</g>`;}).join('');
+  const bl=n.secs.flatMap(c=>c.bias?c.bias.ns.slice(1,-1).map(nn=>{const b=c.bias,xa=c.x+nn/b.vx,xb=c.x+(nn-b.vy*n.W)/b.vx;return`<line x1="${(xa*k).toFixed(1)}" y1="${T}" x2="${(xb*k).toFixed(1)}" y2="${T+H}" stroke="#e8e3d6" stroke-width="1.5" stroke-dasharray="6 4"/>`;}):[]).join('');
+  const secs=n.secs.map((c,i)=>`<line x1="${((c.x+c.len)*k).toFixed(1)}" y1="${T-4}" x2="${((c.x+c.len)*k).toFixed(1)}" y2="${T+H}" stroke="#e8e3d6" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${(c.x*k+4).toFixed(1)}" y="14" font-size="12" font-weight="700" fill="#cfb991" font-family="Barlow Semi Condensed">S${i+1}</text>`).join('');
+  const ticks=[],FT=304.8,every=n.len>12*FT?2:1;for(let m=0;m*FT<=n.len;m+=every)ticks.push(`<line x1="${m*FT*k}" y1="${T+H}" x2="${m*FT*k}" y2="${T+H+6}" stroke="#8a8780"/><text x="${m*FT*k+3}" y="${T+H+18}" font-size="11" fill="#a3a5ab">${m} ft</text>`);
+  return`<div class="roll"><svg width="${(Wpx+40).toFixed(0)}" height="${T+H+24}" role="img" aria-label="Roll layout, ${lenIn(n.len)}, ${nSheets(n)} sheets"><defs><pattern id="tw" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#23262b"/><rect width="4" height="8" fill="#1b1d21"/></pattern></defs><rect y="${T}" width="${Wpx.toFixed(1)}" height="${H}" fill="url(#tw)"/><rect y="${T}" width="${Wpx.toFixed(1)}" height="3" fill="${C.edge}"/>${pcs}${secs}${bl}${ticks.join('')}</svg></div><p class="note" style="margin:6px 0 0">Roll end on the left · grey top edge = selvedge · dashed lines split the roll into sheets S1, S2…</p>`;
+}
+function stepSVG(v){
+  const len=v.type==='narrow'?v.w:v.len,H=v.type==='trim'?v.lane:v.type==='narrow'?v.H:v.W,ext=v.type==='cross'?v.ext:0;
+  const lv=v.win?v.win[1]-v.win[0]:len,m=Math.max(lv+ext,H)*0.05,fs=Math.max(Math.min(lv,H)*0.16,Math.max(lv,H)*0.05);
+  const ns='vector-effect="non-scaling-stroke"';
+  const R=(x,y,w,h,f,extra='')=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" fill="${f}" ${extra}/>`;
+  const cutL=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.cut}" stroke-width="3" stroke-dasharray="7 4" ${ns}/>`;
+  const T=(x,y,t,f='#1b1a16')=>t?`<text x="${x}" y="${y+fs*0.35}" font-size="${fs}" text-anchor="middle" fill="${f}" font-family="Barlow Semi Condensed" font-weight="700">${esc(t)}</text>`:'';
+  let g='';
+  if(v.type==='cross'){g=R(0,0,len,H,C.cur)+(ext?R(len,0,ext,H,C.roll):'')+R(0,0,len+ext,H*0.025,C.edge)+cutL(len,-m*0.8,len,H+m*0.8)+T(len/2,H/2,'Sheet')+(ext?T(len+ext/2,H/2,'roll','#a3a5ab'):'');}
+  else if(v.type==='rip'){g=R(0,0,len,H,C.sheet);v.done.forEach(([a,b])=>g+=R(0,a,len,b-a,C.done,`stroke="#8a8780" stroke-width="1" stroke-dasharray="3 3" ${ns}`));g+=R(0,v.cur[0],len,v.cur[1]-v.cur[0],C.cur);if(v.rest)g+=R(0,v.rest[0],len,v.rest[1]-v.rest[0],v.restKeep?C.keep:C.disp);g+=R(0,0,len,H*0.025,C.edge);if(v.cut!=null)g+=cutL(-m*0.8,v.cut,len+m*0.8,v.cut);g+=T(len/2,(v.cur[0]+v.cur[1])/2,v.label);}
+  else if(v.type==='trim'){const x0=v.x0||0,e=x0+v.bx;g=(x0?R(0,0,x0,H,C.done,`stroke="#8a8780" stroke-width="1" stroke-dasharray="3 3" ${ns}`):'')+R(x0,0,v.bx,H,C.cur)+R(e,0,len-e,H,v.more?C.sheet:v.keep?C.keep:C.disp)+(v.nocut?'':cutL(e,-m*0.8,e,H+m*0.8))+T(x0+v.bx/2,H/2,v.label);}
+  else if(v.type==='narrow'){g=R(0,0,len,v.h,C.cur)+R(0,v.h,len,H-v.h,v.keep?C.keep:C.disp)+cutL(-m*0.8,v.h,len+m*0.8,v.h)+T(len/2,v.h/2,v.label);}
+  else if(v.type==='fill'){g=R(0,0,len,H,C.sheet)+R(0,0,len,H*0.025,C.edge);
+    v.polys.forEach(P=>{g+=`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#8a8780" stroke-width="1" ${ns}/>`;});
+    v.fills.forEach((P,i)=>{const pts=P.map(p=>p.join(',')).join(' ');g+=i<v.cur?`<polygon points="${pts}" fill="${C.done}" stroke="#8a8780" stroke-width="1" stroke-dasharray="3 3" ${ns}/>`:i===v.cur?`<polygon points="${pts}" fill="${C.cur}" stroke="${C.cut}" stroke-width="3" stroke-dasharray="7 4" ${ns}/>`:`<polygon points="${pts}" fill="none" stroke="#cfb991" stroke-width="1" stroke-dasharray="4 3" ${ns}/>`;});}
+  else if(v.type==='bias'){const pg=(P,f,ex='')=>P&&P.length>2?`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="${f}" ${ex}/>`:'';
+    g=R(0,0,len,H,C.sheet)+pg(v.done,C.done)+pg(v.cur,v.curKeep==null?C.cur:v.curKeep?C.keep:C.disp,'opacity=".9"')+R(0,0,len,H*0.025,C.edge);
+    v.polys.forEach(P=>{g+=`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#1b1a16" stroke-opacity=".55" stroke-width="1" ${ns}/>`;});
+    if(v.line&&v.line.length>1){const[[a1,b1],[a2,b2]]=v.line,dx=a2-a1,dy=b2-b1,l=Math.hypot(dx,dy)||1,e=m*0.8;g+=cutL(a1-dx/l*e,b1-dy/l*e,a2+dx/l*e,b2+dy/l*e);}}
+  else if(v.type==='diag'){g=R(0,0,len,H,C.sheet)+R(0,0,len,H*0.025,C.edge);
+    v.regs.forEach(r=>{if(r.poly&&r.poly.length>2)g+=`<polygon points="${r.poly.map(p=>p.join(',')).join(' ')}" fill="${r.keep?C.keep:C.disp}" opacity=".85"/>`;});
+    (v.fills||[]).forEach(P=>{g+=`<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="${C.done}" stroke="#8a8780" stroke-width="1" stroke-dasharray="3 3" ${ns}/>`;});
+    v.polys.forEach((P,i)=>{const pts=P.map(p=>p.join(',')).join(' ');
+      if(i<v.cur)g+=`<polygon points="${pts}" fill="${C.done}" stroke="#8a8780" stroke-width="1" stroke-dasharray="3 3" ${ns}/>`;
+      else if(i===v.cur)g+=`<polygon points="${pts}" fill="${C.cur}" stroke="${C.cut}" stroke-width="3" stroke-dasharray="7 4" ${ns}/>`;
+      else g+=`<polygon points="${pts}" fill="none" stroke="#8a8780" stroke-width="1" ${ns}/>`;});
+    const P=v.polys[v.cur],cx=P.reduce((s,p)=>s+p[0],0)/4,cy=P.reduce((s,p)=>s+p[1],0)/4;g+=T(cx,cy,'');}
+  const vx0=v.win?v.win[0]:0,vw=v.win?v.win[1]-v.win[0]:len+ext;
+  /* edge names, so it's clear what each measurement starts from */
+  const lf=fs*0.62,EL=(x,y,t,rot)=>`<text x="${x}" y="${y}" font-size="${lf}" text-anchor="middle" fill="#a3a5ab" font-family="Barlow Semi Condensed, Arial, sans-serif"${rot?` transform="rotate(-90 ${x} ${y})"`:''}>${t}</text>`;
+  const sheetT=['cross','rip','fill','bias','diag'].includes(v.type),stripT=v.type==='trim';
+  let ml=0,mt=0,mb=0;
+  if(sheetT||stripT){mt=lf*1.5;mb=lf*1.5;ml=vx0<=0.5?lf*1.6:0;
+    g+=EL(vx0+vw/2,-m-mt*0.35,stripT?'strip edge':'selvedge')+EL(vx0+vw/2,H+m+mb*0.8,stripT?'strip edge':'far edge');
+    if(ml)g+=EL(-m-ml*0.45,H/2,stripT?'strip end':'roll end',true);}
+  return`<svg viewBox="${(vx0-m-ml).toFixed(0)} ${(-m-mt).toFixed(0)} ${(vw+2*m+ml).toFixed(0)} ${(H+2*m+mt+mb).toFixed(0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">${g}</svg>`;
+}
+function stepCards(n,P,planId){
+  const D=directions(n,avail(n.id)*1000+(planId&&['planned','progress'].includes(S.plans[planId]?.status)?(+S.plans[planId].use?.[n.id]||0)*1000:0),+(P.shop?.keep??S.shop.keep)||0,planId?planPrefix(planId):'');
+  const badge=o=>o?`<span class="badge ${o.keep?'k':'d'}">${o.keep?'Keep'+(o.label?' · '+esc(o.label):''):'Dispose'}</span> <span class="note">${esc(o.what)}${o.keep?' — write the label and a roll-direction arrow on it':''}</span><br>`:'';
+  const cards=D.steps.map(s=>`<article class="step${s.vis.type==='cross'?' x':''}"><div class="sn">Step ${s.n} of ${D.steps.length} · Sheet S${s.S}</div><div class="pic">${stepSVG(s.vis)}</div><h4>${esc(s.title)}</h4><p class="sub">${esc(s.sub)}</p>${s.left?`<p class="lf">${esc(s.left)}</p>`:''}<div class="offs">${badge(s.off)}${badge(s.off2)}${s.sliver&&s.vis.type==='diag'?'<span class="badge d">Dispose</span> <span class="note">slivers between pieces</span>':''}</div></article>`).join('');
+  return`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(n.letter)} · ${esc(n.mat.name)} — ${D.steps.length} steps</h3><div class="row"><button data-view aria-pressed="${S.view==='swipe'}">${S.view==='swipe'?'Show all steps':'One step at a time'}</button></div></div>
+  <div class="legend"><span><i style="background:${C.cur}"></i>piece you cut</span><span><i class="dash"></i>cut line</span><span><i style="background:${C.sheet}"></i>carbon left</span><span><i style="background:${C.done};outline:1px dashed #8a8780"></i>already cut</span><span><i style="background:${C.keep}"></i>keep</span><span><i style="background:${C.disp}"></i>dispose</span></div>
+  <div class="steps ${S.view}" data-mat="${esc(n.letter)}" tabindex="0" aria-label="Cutting steps for ${esc(n.mat.name)}">${cards}</div>
+  ${S.view==='swipe'?`<div class="row nav2"><button data-nav="-1" data-mat="${esc(n.letter)}" aria-label="Previous step">← Prev</button><span class="count" data-count="${esc(n.letter)}">1 / ${D.steps.length}</span><button data-nav="1" data-mat="${esc(n.letter)}" aria-label="Next step">Next →</button></div>`:''}
+  <p class="note">Roll after this plan: <b>${rollTxt(D.left)}</b>${isFinite(D.left)?' left (other open plans counted)':''}.</p></div>`;
+}
+function updCount(el){const c=app.querySelector(`[data-count="${el.dataset.mat}"]`);if(!c)return;const cards=el.children;if(!cards.length)return;const w=cards[0].getBoundingClientRect().width||1;const i=Math.min(cards.length-1,Math.round(el.scrollLeft/(w+12)));c.textContent=`${i+1} / ${cards.length}`;}
+/* ---------- shared plan pieces ---------- */
+function matCards(P,{steps=false,planId=null}={}){
+  return P.mats.map(n=>{const need=n.len/1000,av=avail(n.id)+(planId&&['planned','progress'].includes(S.plans[planId]?.status)?(+S.plans[planId].use?.[n.id]||0):0),short=need>av+1e-9;
+    return`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(n.letter)} · ${esc(n.mat.name)}</h2><span class="note">${esc(WEAVE[n.mat.weave]||'')} · ${fin(+n.mat.width)} roll</span></div>
+    <div class="stats"><div class="stat"><b>${lenIn(n.len)}</b><span>roll to pull</span></div><div class="stat"><b>${n.pcs.length}</b><span>pieces</span></div><div class="stat"><b>${nSheets(n)}</b><span>sheets</span></div><div class="stat"><b>${(n.waste*100).toFixed(0)}%</b><span>offcut</span></div><div class="stat ${short?'bad':''}"><b>${mTxt(av)}</b><span>${short?'available — not enough':isFinite(av)?'available, '+mTxt(av-need)+' after':'roll on hand'}</span></div></div>${rollSVG(n)}</div>${steps?stepCards(n,P,planId):''}`;}).join('');
+}
+function layupHTML(P){return P.sheets.map(sh=>`<div class="card sheet">${sh.part.layupNote?`<p class="note" style="float:right;max-width:50%">${esc(sh.part.layupNote)}</p>`:''}<h3>${esc(sh.part.name)} · ${esc(sh.mold.name)}</h3><p class="note">Mold ${fin(+sh.mold.L)} × ${fin(+sh.mold.W)}${+sh.mold.D?' × '+fin(+sh.mold.D)+' deep':''} · ${sh.qty} part${sh.qty>1?'s':''} · lay up from the mold surface out</p>
+  <div class="scroll"><table class="stack"><thead><tr><th class="n">Step</th><th>Ply</th><th>Carbon</th><th class="n">Angle</th><th class="n">Piece size</th><th>Pieces</th><th>Note</th></tr></thead><tbody>${sh.rows.map(r=>`<tr><td class="n">${r.step}</td><td>${r.src==='extra'?'Mold extra':'Ply '+r.ply}</td><td>${esc((P.stockSnap||S.stock)[r.mat]?.name||'(removed)')}</td><td class="n">${angTxt(r.ang)}</td><td class="n">${fin(r.a)} × ${fin(r.b)}</td><td>${r.ids.map(i=>`<span class="tag">${esc(i)}</span>`).join(' ')}</td><td>${esc(r.note)}${r.patch?' (patch)':''}</td></tr>`).join('')}</tbody></table></div></div>`).join('');}
+function cutListHTML(P){return`<div class="card scroll"><table class="stack"><thead><tr><th>Piece</th><th>Carbon</th><th>Part · mold</th><th class="n">Layup step</th><th class="n">Angle</th><th class="n">Size (in)</th><th>Note</th></tr></thead><tbody>${P.mats.flatMap(n=>n.pcs.map(p=>`<tr><td><span class="tag">${esc(p.id)}</span></td><td>${esc(n.mat.name)}</td><td>${esc(p.part)} · ${esc(p.mold)}${p.q>0?' (#'+(p.q+1)+')':''}</td><td class="n">${p.step}</td><td class="n">${angTxt(p.ang)}</td><td class="n">${fin(p.a)} × ${fin(p.b)}</td><td>${p.n>1?`splice ${p.k+1} of ${p.n}`:''}${p.row.patch?' patch':''}</td></tr>`)).join('')}</tbody></table></div>`;}
+/* ---------- NEW PLAN ---------- */
+const SUBS=['Rear Wing','Front Wing','Bodywork','Undertray'];
+const sized=m=>+m.L>0&&+m.W>0;
+function grouped(){const g=new Map();Object.entries(S.parts).sort((a,b)=>String(a[1].name).localeCompare(b[1].name,undefined,{numeric:true})).forEach(e=>{const k=e[1].sub||'Other';(g.get(k)||g.set(k,[]).get(k)).push(e);});return[...g.entries()].sort((a,b)=>((SUBS.indexOf(a[0])+99)%99)-((SUBS.indexOf(b[0])+99)%99)||a[0].localeCompare(b[0]));}
+function selected(){const out=[];for(const k of S.sel){const[pi,mi]=k.split(':');const part=S.parts[pi];const mold=part&&(part.molds||[]).find(m=>m.id===mi);if(mold)out.push({part,mold});}return out;}
+function vNew(){
+  const parts=Object.entries(S.parts).sort((a,b)=>String(a[1].name).localeCompare(b[1].name));
+  const pick=parts.length?grouped().map(([sub,list])=>`<details class="grp" ${list.some(([pid,p])=>(p.molds||[]).some(m=>S.sel.has(pid+':'+m.id)))||S.openGrp===sub?'open':''}><summary data-grp="${esc(sub)}">${esc(sub)} <span class="note">${list.length}</span></summary>`+list.map(([pid,p])=>{const ms=p.molds||[];const all=ms.length&&ms.every(m=>S.sel.has(pid+':'+m.id));
+    return`<label class="part"><input type="checkbox" data-pickpart="${esc(pid)}" ${all?'checked':''}> ${esc(p.name)}</label>`+ms.map(m=>`<label class="mold"><input type="checkbox" data-pick="${esc(pid)}:${esc(m.id)}" ${S.sel.has(pid+':'+m.id)?'checked':''}> ${esc(m.name)} <span class="note">× ${+m.qty||1}${sized(m)?'':' · <span class="warnt">needs size</span>'}</span></label>`).join('');}).join('')+'</details>').join('')
+    :`<p class="note">No parts yet. Add one under <a href="#parts">Parts &amp; molds</a>.</p>`;
+  const side=`<div class="card pick"><h3>Molds to cut</h3><p class="note">Tick a part for all its molds, or single molds.</p>${pick}</div>
+  <div class="card"><h3>Shop rules</h3><p class="note">Margin past the part edge <b>${fin(+S.shop.trim)}</b> · splice overlap <b>${fin(+S.shop.splice)}</b> · gap between angled pieces <b>${fin(+S.shop.gap)}</b> · keep offcuts ≥ <b>${fin(+S.shop.keep)}</b>${+S.shop.split45?` · big ±45 pieces (over <b>${fin(+S.shop.split45)}</b>) may be cut in two and spliced when that saves carbon`:''}${+S.shop.maxSheet?` · sheets kept to about <b>${fin(+S.shop.maxSheet)}</b> long`:''}.</p></div>`;
+  const sel=selected();
+  if(!sel.length)return`<div class="grid"><div>${side}</div><div class="card empty">Tick one or more molds to preview the roll layout, then create the plan.</div></div>`;
+  const P=buildPlan(sel,S.parts,S.stock,S.shop,freeOffcuts());S.preview=P;
+  const defName=[...new Set(sel.map(x=>x.part.name))].join(' + ')+' — '+fmtDate(new Date());
+  return`<div class="grid"><div>${side}</div><div>
+  ${P.problems.map(p=>`<div class="banner warn">${esc(p)}</div>`).join('')}
+  <div class="card create"><label for="pname" class="note">Plan name</label><div class="row"><input type="text" id="pname" value="${esc(S.pname??defName)}" style="flex:1 1 240px"><button class="pri" data-create ${(P.mats.length||(P.fromOc||[]).length)&&S.canWrite?'':'disabled'}>Create plan</button></div>
+  <p class="note">Creating a plan reserves the carbon below. Stock only goes down when the plan is marked done.</p><span id="msg" class="note"></span></div>
+  ${ocHTML(P)}
+  ${matCards(P)||(P.fromOc&&P.fromOc.length?'':'<div class="card empty">These molds have no plies with carbon picked yet.</div>')}
+  <div class="sect"><h2>Cut list</h2>${cutListHTML(P)}</div>
+  </div></div>`;
+}
+/* ---------- PLANS ---------- */
+function planCompute(pl){
+  const inp=pl.inputs||{};const sel=(inp.sel||[]).map(k=>{const[pi,mi]=k.split(':');const part=(inp.parts||{})[pi];const mold=part&&(part.molds||[]).find(m=>m.id===mi);return part&&mold?{part,mold}:null;}).filter(Boolean);
+  const P=buildPlan(sel,inp.parts||{},inp.stock||{},inp.shop||S.shop,inp.offcuts||[]);P.shop=inp.shop;P.stockSnap=inp.stock;return P;
+}
+function vPlans(){
+  const all=Object.entries(S.plans).sort((a,b)=>String(b[1].created).localeCompare(String(a[1].created)));
+  if(S.open&&S.plans[S.open])return vPlan(S.open);
+  const row=([id,p])=>`<tr><td><button class="linkish" data-openplan="${esc(id)}">${esc(p.name||'Untitled plan')}</button></td><td><span class="pill ${esc(p.status)}">${esc(STATUS[p.status]||p.status)}</span></td><td>${esc(fmtDate(p.created))}</td><td>${esc(S.names[p.by]||'')}</td><td>${Object.entries(p.use||{}).map(([m,v])=>esc(matName(m))+' '+mTxt(+v)).join('<br>')}</td></tr>`;
+  const open=all.filter(([,p])=>p.status==='planned'||p.status==='progress'),closed=all.filter(([,p])=>p.status==='done'||p.status==='cancelled');
+  const tbl=rows=>`<div class="scroll"><table class="stack"><thead><tr><th>Plan</th><th>Status</th><th>Created</th><th>By</th><th>Carbon</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`;
+  return`<div class="card"><div class="row" style="justify-content:space-between"><h2>Open plans</h2><a class="btn pri" href="#new">+ New plan</a></div>${open.length?tbl(open):'<p class="empty">No open plans. Start one from New plan.</p>'}</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>Done and cancelled</h2><button data-toggleclosed>${S.showClosed?'Hide':'Show'} (${closed.length})</button></div>${S.showClosed?(closed.length?tbl(closed):'<p class="note">None yet.</p>'):''}</div>`;
+}
+function vPlan(id){
+  const pl=S.plans[id],P=planCompute(pl),st=pl.status,useTxt=Object.entries(pl.use||{}).map(([m,v])=>mTxt(+v)+' '+matName(m)).join(' + ');
+  const acts={planned:`<button class="pri" data-status="progress">Start cutting</button><button data-status="cancelled" data-arm>Cancel plan</button>`,
+    progress:`<button class="pri" data-status="done" data-arm>Mark done — take ${esc(useTxt)} off stock</button><button data-status="planned">Back to planned</button>`,
+    done:`<button data-status="progress" data-arm>Undo done</button>`,
+    cancelled:`<button data-status="planned">Restore</button><button class="danger" data-delplan data-arm>Delete plan</button>`}[st]||'';
+  return`<p class="noprint"><button data-back>← All plans</button></p>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(pl.name||'Untitled plan')}</h2><span class="pill ${esc(st)}">${esc(STATUS[st]||st)}</span></div>
+  <p class="note">Created ${esc(fmtDate(pl.created))}${S.names[pl.by]?' by '+esc(S.names[pl.by]):''} · ${(pl.inputs?.sel||[]).length} mold${(pl.inputs?.sel||[]).length===1?'':'s'} · ${esc(useTxt)}${pl.doneAt?' · done '+esc(fmtDate(pl.doneAt)):''}. This plan keeps the part sizes from when it was created.</p>
+  <div class="row noprint">${S.canWrite?acts:'<span class="note">You can view this plan but not change its status.</span>'}${S.dl?'<button data-pdf>Download PDF traveler</button>':''}<button data-copy>Copy cut list</button><span id="msg" class="note"></span></div></div>
+  ${P.problems.map(p=>`<div class="banner warn">${esc(p)}</div>`).join('')}
+  ${ocHTML(P)}
+  <div class="sect"><h2>Cutting steps</h2>${matCards(P,{steps:true,planId:id})}</div>
+  <div class="sect"><h2>Layup sheets</h2>${layupHTML(P)}</div>
+  <div class="sect"><h2>Cut list</h2>${cutListHTML(P)}</div>`;
+}
+/* ---------- PARTS ---------- */
+function matOpts(v){const ms=Object.entries(S.stock);return`<option value="">— pick carbon —</option>`+ms.map(([id,m])=>`<option value="${esc(id)}" ${id===v?'selected':''}>${esc(m.name)}</option>`).join('');}
+function angOpts(v){return ANG.map(a=>`<option value="${a}" ${+v===a?'selected':''}>${angTxt(a)}</option>`).join('');}
+function vParts(){
+  const list=Object.entries(S.parts).sort((a,b)=>String(a[1].name).localeCompare(b[1].name));
+  const nNeed=Object.values(S.parts).reduce((s,p)=>s+(p.molds||[]).filter(m=>!sized(m)).length,0);
+  const side=`<div class="card"><h3>Parts</h3>${nNeed?`<p class="note">${nNeed} mold${nNeed>1?'s':''} still need a size from STEP.</p>`:''}${grouped().map(([sub,list])=>`<details class="grp" ${list.some(([id])=>id===S.edit)||S.openGrp===sub?'open':''}><summary data-grp="${esc(sub)}">${esc(sub)} <span class="note">${list.length}</span></summary>${list.map(([id,p])=>{const need=(p.molds||[]).filter(m=>!sized(m)).length;return`<p style="margin:6px 0"><button data-open="${esc(id)}" style="width:100%;text-align:left" ${S.edit===id?'class="pri"':''}>${esc(p.name)} <span class="note">· ${(p.plies||[]).length} plies · ${(p.molds||[]).length} mold${(p.molds||[]).length>1?'s':''}</span>${need?' <span class="warnt" style="font-size:13px">needs size</span>':''}</button></p>`;}).join('')}</details>`).join('')||'<p class="note">None yet.</p>'}
+  ${S.canWrite?'<button data-new>+ New part</button>':'<p class="note">You can view parts but not change them.</p>'}</div>`;
+  const d=S.draft;
+  if(!d)return`<div class="grid"><div>${side}</div><div class="card empty">Pick a part to edit its ply schedule and molds.</div></div>`;
+  const ro=S.canWrite?'':'disabled';
+  const plies=(d.plies||[]).map((p,i)=>`<tr><td class="n">${i+1}</td><td><select data-f="plies.${i}.mat" ${ro}>${matOpts(p.mat)}</select></td><td><select data-f="plies.${i}.ang" ${ro}>${angOpts(p.ang)}</select></td><td><select data-f="plies.${i}.pieces" ${ro} title="Up to how many spliced pieces this ply may be made of">${[1,2,3,4].map(k=>`<option value="${k}" ${(+p.pieces||1)===k?'selected':''}>${k===1?'one piece':'up to '+k}</option>`).join('')}</select></td><td><input type="text" data-f="plies.${i}.note" value="${esc(p.note)}" placeholder="note" ${ro}></td><td class="row" style="flex-wrap:nowrap">${S.canWrite?`<button data-mv="${i}:-1" aria-label="Move up">↑</button><button data-mv="${i}:1" aria-label="Move down">↓</button><button class="danger" data-delply="${i}" aria-label="Remove ply">✕</button>`:''}</td></tr>`).join('');
+  const molds=(d.molds||[]).map((m,j)=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>Mold: ${esc(m.name||'unnamed')}</h3>${S.canWrite?`<button class="danger" data-delmold="${j}">Remove mold</button>`:''}</div>
+   <div class="fields" style="margin-top:8px">${[['name','Name','text'],['L','Length in','number'],['W','Width in','number'],['D','Depth in','number'],['qty','Parts per run','number']].map(([f,l,t])=>`<label>${l}<input type="${t}" data-f="molds.${j}.${f}" value="${esc('LWD'.includes(f)?inNum(m[f]):m[f])}" ${'LWD'.includes(f)?'step="0.0625" min="0"':''} ${ro}></label>`).join('')}</div>
+   ${S.canWrite?`<div class="row" style="margin-top:10px"><button data-import="${j}">Import size from STEP…</button>${m.src?`<span class="note">Flat size from ${esc(m.src.file||'STEP')} · faces ${esc((m.src.faces||[]).join(', '))} · ${aTxt(+m.src.A||0)} on-part (${(+m.src.A||0).toFixed(4)} m²)</span>`:`<span class="note">${m.ref?`Layup file area ${aTxt(+m.ref)} (${(+m.ref).toFixed(4)} m²), used as the check. `:''}Opens the mold, you tap the on-part faces, and it fills in the true flat length and width.</span>`}</div>`:(m.src?`<p class="note">Flat size from ${esc(m.src.file||'STEP')} · ${aTxt(+m.src.A||0)} on-part</p>`:'')}
+   <p class="note" style="margin:12px 0 4px">Plies used on this mold (untick to skip)</p><div class="row">${(d.plies||[]).map((p,i)=>`<label class="row" style="min-height:40px;margin-right:10px"><input type="checkbox" data-skip="${j}:${esc(p.id)}" ${(m.skip||[]).includes(p.id)?'':'checked'} ${ro}> Ply ${i+1}</label>`).join('')||'<span class="note">Add plies above first.</span>'}</div>
+   <p class="note" style="margin:12px 0 4px">Extra plies for this mold only — a patch if length and width are set, otherwise full size</p>
+   <div class="scroll"><table class="ed"><thead><tr><th>After ply #</th><th>Carbon</th><th>Angle</th><th>Patch L in</th><th>Patch W in</th><th>Note</th><th></th></tr></thead><tbody>${(m.extra||[]).map((e,k)=>`<tr><td><input type="number" min="0" data-f="molds.${j}.extra.${k}.after" value="${esc(e.after)}" ${ro}></td><td><select data-f="molds.${j}.extra.${k}.mat" ${ro}>${matOpts(e.mat)}</select></td><td><select data-f="molds.${j}.extra.${k}.ang" ${ro}>${angOpts(e.ang)}</select></td><td><input type="number" step="0.0625" data-f="molds.${j}.extra.${k}.l" value="${esc(inNum(e.l))}" ${ro}></td><td><input type="number" step="0.0625" data-f="molds.${j}.extra.${k}.w" value="${esc(inNum(e.w))}" ${ro}></td><td><input type="text" data-f="molds.${j}.extra.${k}.note" value="${esc(e.note)}" ${ro}></td><td>${S.canWrite?`<button class="danger" data-delex="${j}:${k}" aria-label="Remove extra">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+   ${S.canWrite?`<button data-addex="${j}" style="margin-top:8px">+ Extra ply / patch</button>`:''}</div>`).join('');
+  return`<div class="grid"><div>${side}</div><div>
+  ${d.layupNote?`<div class="banner">${esc(d.layupNote)}</div>`:''}
+  <div class="card"><div class="fields"><label style="grid-column:span 2">Part name<input type="text" data-f="name" value="${esc(d.name)}" ${ro}></label>
+    <label>Subsection<input type="text" data-f="sub" list="sublist" value="${esc(d.sub||'')}" placeholder="Pick or type, e.g. Undertray" ${ro}></label>
+    <datalist id="sublist">${[...new Set(SUBS.concat(Object.values(S.parts).map(p=>p.sub).filter(Boolean)))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div></div>
+  <div class="card"><h3>Ply schedule</h3><p class="note">Ply 1 goes on the mold surface first. Shared by every mold of this part.</p>
+  <div class="scroll"><table class="ed"><thead><tr><th class="n">Ply</th><th>Carbon</th><th>Angle</th><th title="Let the planner make this ply from several spliced pieces when that saves carbon">Pieces</th><th>Note</th><th></th></tr></thead><tbody>${plies}</tbody></table></div>
+  ${S.canWrite?'<button data-addply style="margin-top:8px">+ Ply</button>':''}</div>
+  <h2 style="margin:22px 0 10px">Molds</h2>${molds||'<p class="note">No molds yet.</p>'}
+  ${S.canWrite?`<div class="row" style="margin-top:16px"><button data-addmold>+ Mold</button><button class="pri" data-save>Save part</button><button data-duppart title="Copy this part as a new one, e.g. to make the R side from the L side">Duplicate as new part</button><button class="danger" data-delpart data-arm>Delete part</button><span id="msg" class="note"></span></div>`:''}
+  <p class="note">Saved plans keep the sizes from when they were created, so editing a part doesn’t change a plan in progress.</p>
+  </div></div>`;
+}
+/* ---------- STOCK ---------- */
+function offcutsHTML(){const all=Object.entries(S.offcuts).sort((a,b)=>String(b[1].created).localeCompare(String(a[1].created)));const free=all.filter(([,o])=>o.status!=='used'),used=all.length-free.length;
+  const resBy=new Map();Object.entries(S.plans).forEach(([pid,p])=>{if(['planned','progress'].includes(p.status))(p.ocUsed||[]).forEach(o=>resBy.set(o,p.name||'a plan'));});
+  const rows=free.map(([id,o])=>`<tr><td><b>${esc(o.label||id)}</b></td><td>${esc(matName(o.mat))}</td><td>${esc(ocDesc(o))}</td><td>${o.from?esc(S.plans[o.from]?.name||'a plan'):'added by hand'}</td><td>${resBy.has(id)?'<span class="pill planned">reserved</span> '+esc(resBy.get(id)):'free'}</td><td>${S.canWrite?`<button class="danger" data-deloc="${esc(id)}" data-arm aria-label="Remove offcut ${esc(o.label||'')}">✕</button>`:''}</td></tr>`).join('');
+  const mopts=Object.entries(S.stock).map(([k,m])=>`<option value="${esc(k)}">${esc(m.name)}</option>`).join('');
+  return`<div class="card"><div class="row" style="justify-content:space-between"><h2>Offcut bin</h2><span class="note">${free.length} free${used?` · ${used} used`:''}</span></div>
+  <p class="note">Leftovers marked Keep are added here when a plan is marked done. New plans cut smaller pieces from these first, before using new roll.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Label</th><th>Carbon</th><th>Size</th><th>From</th><th>Status</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty">No offcuts yet.</td></tr>'}</tbody></table></div>
+  ${S.canWrite?`<div class="row" style="margin-top:10px"><span class="note">Add a rectangle by hand:</span><select id="ocmat" aria-label="Offcut carbon">${mopts}</select><input type="number" id="ocw" placeholder="along roll, in" step="0.0625" style="width:150px" aria-label="Length along roll, inches"><input type="number" id="och" placeholder="across, in" step="0.0625" style="width:130px" aria-label="Width across, inches"><button data-addoc>Add offcut</button></div>`:''}</div>`;}
+function vStock(){
+  const ed=S.canEdit;const rows=Object.entries(S.stock).sort((a,b)=>String(a[1].name).localeCompare(b[1].name));
+  const body=rows.map(([id,m])=>{const l=left(id),rv=reserved(id),av=l-rv,rec=+m.received||0,low=!m.unlimited&&av<(+m.low||0),un=!!m.unlimited;
+    const meter=`<div class="meter ${low?'low':''}" title="${l.toFixed(1)} m left, ${rv.toFixed(1)} m reserved"><i style="width:${rec?Math.max(0,Math.min(100,av/rec*100)):0}%"></i><u style="width:${rec?Math.max(0,Math.min(100,rv/rec*100)):0}%"></u></div>`;
+    return ed?`<tr data-stock="${esc(id)}"><td><input type="text" data-s="name" value="${esc(m.name)}"></td><td><select data-s="weave">${Object.entries(WEAVE).map(([k,v])=>`<option value="${k}" ${m.weave===k?'selected':''}>${v}</option>`).join('')}</select></td><td><input type="number" data-s="width" step="0.25" value="${esc(inNum(m.width))}" aria-label="Roll width, inches"></td><td><label class="row" style="flex-wrap:nowrap;gap:6px"><input type="checkbox" data-s="unlimited" ${un?'checked':''}> unlimited</label>${un?'':`<input type="number" data-s="received" step="1" value="${esc(inNum((+m.received||0)*1000))}" aria-label="Roll length, inches">`}</td><td>${un?'—':`<input type="number" data-s="low" step="1" value="${esc(inNum((+m.low||0)*1000))}" aria-label="Warn below, inches">`}</td><td class="n">${un?'∞':mTxt(l)}</td><td class="n">${mTxt(rv)}</td><td class="n ${low?'warnt':''}">${un?'∞':mTxt(av)}</td><td class="row" style="flex-wrap:nowrap"><button data-savestock="${esc(id)}">Save</button><button class="danger" data-delstock="${esc(id)}" data-arm aria-label="Delete carbon">✕</button></td></tr>`
+    :`<tr><td><b>${esc(m.name)}</b></td><td>${esc(WEAVE[m.weave]||'')}</td><td class="n">${fin(+m.width)}</td><td>${un?'<span class="note">unlimited roll</span>':meter}</td><td class="n">${un?'∞':mTxt(l)}</td><td class="n">${mTxt(rv)}</td><td class="n ${low?'warnt':''}">${un?'∞':mTxt(av)}${low?' · low':''}</td></tr>`;}).join('');
+  const head=ed?'<tr><th>Name</th><th>Weave</th><th>Roll width in</th><th>Roll length in</th><th>Warn below in</th><th class="n">On roll</th><th class="n">Reserved</th><th class="n">Available</th><th></th></tr>':'<tr><th>Name</th><th>Weave</th><th class="n">Roll width</th><th>Available</th><th class="n">On roll</th><th class="n">Reserved</th><th class="n">Available</th></tr>';
+  return`<div class="card"><div class="row" style="justify-content:space-between"><h2>Carbon stock</h2><span class="note">${ed?'You can edit stock.':'Only editors can change stock.'}</span></div>
+  <p class="note">Tick “unlimited” for rolls you never run out of; their usage is still logged by plans. Otherwise: on roll = roll length minus plans marked done, reserved = open plans.</p>
+  <div class="scroll"><table class="${ed?'ed':'stack'}"><thead>${head}</thead><tbody>${body||'<tr><td colspan="9" class="empty">No carbon in stock yet.</td></tr>'}</tbody></table></div>
+  ${ed?'<button data-addstock style="margin-top:10px">+ Carbon type</button>':''}<span id="msg" class="note"></span></div>
+  ${offcutsHTML()}
+  <div class="card"><h3>Team data</h3><p class="note">${window.CCP?`Data is kept in <b>${esc(window.CCP.where)}</b>. Everyone who opens the app on the same shared folder sees the same parts, plans and stock.`:'Download a copy of all parts, molds, plans, stock, offcuts and shop rules, e.g. to move them into the offline app.'}</p>
+   <div class="row"><button data-exportdata>Export all data (.json)</button>${window.CCP?`<label class="btn" style="cursor:pointer">Import data file…<input type="file" accept=".json" data-importdata hidden></label>`:''}</div></div>
+  <div class="card"><h3>Shop rules</h3>${ed?`<div class="fields" style="max-width:640px">${[['trim','Margin past part edge, in'],['splice','Splice overlap, in'],['gap','Gap between angled pieces, in'],['keep','Keep offcuts at least, in'],['split45','Split ±45 pieces in two if longer than, in (0 = never)'],['maxSheet','Longest sheet to cross-cut, in (0 = no limit)'],['ocTol','Scraps may be short by, in (eats into the margin)']].map(([f,l])=>`<label>${l}<input type="number" step="0.0625" data-shop="${f}" value="${esc(inNum(S.shop[f]))}"></label>`).join('')}</div><button data-saveshop style="margin-top:10px">Save shop rules</button>`:`<p>Margin ${fin(+S.shop.trim)} · splice ${fin(+S.shop.splice)} · gap between angled pieces ${fin(+S.shop.gap)} · keep offcuts ≥ ${fin(+S.shop.keep)}${+S.shop.split45?` · ±45 pieces over ${fin(+S.shop.split45)} may be cut in two and spliced`:''}${+S.shop.maxSheet?` · sheets about ${fin(+S.shop.maxSheet)} long at most`:''}${+S.shop.ocTol?` · pieces from scraps may be up to ${fin(+S.shop.ocTol)} short`:''}</p>`}<p class="note">New plans use these rules; saved plans keep the rules they were made with.</p></div>`;
+}
+/* ---------- events ---------- */
+const msg=t=>{const m=$('#msg');if(m)m.textContent=t;};
+function setPath(o,path,v){const ks=path.split('.');let x=o;for(let i=0;i<ks.length-1;i++)x=x[ks[i]];x[ks[ks.length-1]]=v;}
+const NUM=new Set(['L','W','D','qty','ang','after','l','w','pieces']),LEN=new Set(['L','W','D','l','w']);
+async function guard(fn){try{await fn();S.err='';}catch(e){S.err=e&&e.code==='invalid_argument'?'That change isn’t allowed at your access level.':e&&e.code==='quota_exceeded'?'The shared store is full: '+(e.message||''):'Couldn’t save: '+(e&&e.message||e);render();}}
+function arm(b){if(b.dataset.armed)return true;b.dataset.armed=1;b.dataset.label=b.textContent;b.textContent='Click again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=b.dataset.label;}},4000);return false;}
+app.addEventListener('input',e=>{if(e.target.id==='pname')S.pname=e.target.value;});
+app.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-importdata]')){const f=e.target.files[0];if(f&&window.CCP)window.CCP.importAll(f).then(n=>msg(n+' records imported.')).catch(err=>msg('Import failed: '+(err&&err.message||err)));e.target.value='';return;}
+  const t=e.target;
+  if(t.dataset.pick){t.checked?S.sel.add(t.dataset.pick):S.sel.delete(t.dataset.pick);S.pname=null;render();return;}
+  if(t.dataset.pickpart){const p=S.parts[t.dataset.pickpart];(p.molds||[]).forEach(m=>{const k=t.dataset.pickpart+':'+m.id;t.checked?S.sel.add(k):S.sel.delete(k);});S.pname=null;render();return;}
+  if(t.dataset.f&&S.draft){const last=t.dataset.f.split('.').pop();setPath(S.draft,t.dataset.f,NUM.has(last)?(t.value===''?'':(LEN.has(last)?Math.round(+t.value*IN*10)/10:+t.value)):t.value);if(last==='name'||last==='mat')render();return;}
+  if(t.dataset.skip&&S.draft){const[j,pid]=t.dataset.skip.split(':');const m=S.draft.molds[+j];m.skip=(m.skip||[]).filter(x=>x!==pid);if(!t.checked)m.skip.push(pid);}
+});
+app.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('grp')&&d.open)S.openGrp=d.querySelector('summary')?.dataset.grp;},true);
+app.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('steps'))updCount(e.target);},true);
+app.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.steps.swipe');if(!el)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(el,e.key==='ArrowRight'?1:-1);}});
+function step(el,d){const c=el.children[0];if(!c)return;el.scrollBy({left:d*(c.getBoundingClientRect().width+12),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('nav'in d){step(app.querySelector(`.steps[data-mat="${d.mat}"]`),+d.nav);}
+  else if('view'in d){S.view=S.view==='swipe'?'grid':'swipe';render();}
+  else if('openplan'in d){S.open=d.openplan;render();scrollTo(0,0);}
+  else if('back'in d){S.open=null;render();}
+  else if('toggleclosed'in d){S.showClosed=!S.showClosed;render();}
+  else if('create'in d){const P=S.preview;if(!P||!(P.mats.length||(P.fromOc||[]).length))return;const use={};P.mats.forEach(n=>use[n.id]=+(n.len/1000).toFixed(3));
+    const sel=[...S.sel];const parts={};sel.forEach(k=>{const pi=k.split(':')[0];parts[pi]=structuredClone(S.parts[pi]);});
+    const stock={};Object.keys(use).forEach(id=>{const m=S.stock[id];stock[id]={name:m.name,weave:m.weave,width:+m.width};});
+    P.sheets.forEach(sh=>sh.rows.forEach(r=>{if(S.stock[r.mat]&&!stock[r.mat]){const m=S.stock[r.mat];stock[r.mat]={name:m.name,weave:m.weave,width:+m.width};}}));
+    const id=uid();const name=String((S.pname??$('#pname')?.value)||'').trim()||'Untitled plan';
+    guard(async()=>{await db.collection('plans').doc(id).set({name,status:'planned',created:new Date().toISOString(),by:S.me||'',use,ocUsed:(P.fromOc||[]).map(p=>p.oc.id),inputs:{sel,parts,stock,shop:{...S.shop},offcuts:freeOffcuts()}});S.sel.clear();S.pname=null;S.open=id;location.hash='#plans';render();});}
+  else if('status'in d){if('arm'in d&&!arm(b))return;const id=S.open,to=d.status;const was=S.plans[id]?.status;guard(async()=>{await db.collection('plans').doc(id).update({status:to,...(to==='done'?{doneAt:new Date().toISOString()}:{}),...(to==='progress'&&!S.plans[id].startedAt?{startedAt:new Date().toISOString()}:{})});if(to==='done'&&was!=='done')await ocDone(id);if(was==='done'&&to!=='done')await ocUndo(id);});}
+  else if('delplan'in d){if(!arm(b))return;const id=S.open;guard(async()=>{await db.collection('plans').doc(id).delete();S.open=null;render();});}
+  else if('exportdata'in d){const all={__format:'carbon-cut-plan/1',__exported:new Date().toISOString(),parts:S.parts,stock:S.stock,plans:S.plans,offcuts:S.offcuts,config:{shop:S.shop}};
+    if(!S.dl){msg('Downloads aren’t available here.');return;}S.dl.save({filename:'carbon-cut-data-'+new Date().toISOString().slice(0,10)+'.json',data:new TextEncoder().encode(JSON.stringify(all,null,1)).buffer}).then(()=>msg('Data exported.')).catch(e=>msg(e&&e.code==='declined'?'Download cancelled.':'Couldn’t export: '+(e&&e.message||e)));}
+  else if('changefolder'in d){if(window.CCP)window.CCP.changeFolder();}
+  else if('pdf'in d){const id=S.open,pl=S.plans[id];if(!pl)return;msg('Building PDF…');b.disabled=true;
+    loadJsPDF().then(async J=>{const P=planCompute(pl);const keep=+(pl.inputs?.shop?.keep??S.shop.keep)||0;
+      const mats=P.mats.map(n=>({n,D:directions(n,(avail(n.id)+(['planned','progress'].includes(pl.status)?(+pl.use?.[n.id]||0):0))*1000,keep,planPrefix(id))}));
+      const now=new Date(),date=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+      const imgs=new Map();for(const{D}of mats)for(const st of D.steps){try{imgs.set(st,await svgPng(stepSVG(st.vis)));}catch(e){}}
+      const doc=travelerPDF(J,{plan:pl,P,mats,date,imgs});const fn=(String(pl.name||'cut-plan').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'cut-plan')+'.pdf';
+      await S.dl.save({filename:fn,data:doc.output('arraybuffer')});msg('PDF saved.');})
+    .catch(e=>msg(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download prompt is already open.':'Couldn’t make the PDF: '+((e&&e.message)||e))).finally(()=>{b.disabled=false;});}
+  else if('copy'in d){const P=planCompute(S.plans[S.open]);const txt=P.mats.flatMap(n=>n.pcs.map(p=>[p.id,n.mat.name,p.part+' · '+p.mold,'layup step '+p.step,angTxt(p.ang),fin(p.a)+' × '+fin(p.b),p.n>1?`splice ${p.k+1}/${p.n}`:''].join('\t'))).join('\n');navigator.clipboard.writeText(txt).then(()=>msg('Copied.'),()=>msg('Copy was blocked here; select the table instead.'));}
+  else if('open'in d){S.edit=d.open;S.draft=structuredClone(S.parts[d.open]);const nz=a=>(((+a%90)+90)%90)===45?45:0;(S.draft.plies||[]).forEach(p=>p.ang=nz(p.ang));(S.draft.molds||[]).forEach(m=>(m.extra||[]).forEach(e=>e.ang=nz(e.ang)));render();}
+  else if('new'in d){S.edit=uid();S.draft={name:'New part',plies:[],molds:[{id:uid(),name:'Mold 1',L:1000,W:300,D:0,qty:1,skip:[],extra:[]}]};render();}
+  else if('addply'in d){S.draft.plies.push({id:uid(),mat:Object.keys(S.stock)[0]||'',ang:0,note:''});render();}
+  else if('delply'in d){S.draft.plies.splice(+d.delply,1);render();}
+  else if('mv'in d){const[i,s]=d.mv.split(':').map(Number),j=i+s,a=S.draft.plies;if(j>=0&&j<a.length){[a[i],a[j]]=[a[j],a[i]];render();}}
+  else if('addmold'in d){S.draft.molds.push({id:uid(),name:'Mold '+(S.draft.molds.length+1),L:1000,W:300,D:0,qty:1,skip:[],extra:[]});render();}
+  else if('delmold'in d){S.draft.molds.splice(+d.delmold,1);render();}
+  else if('import'in d){const j=+d.import,m=S.draft.molds[j];if(!window.PERImport){msg('The STEP importer didn’t load.');return;}
+    window.PERImport.open({label:(S.draft.name||'Part')+' · '+(m.name||'mold'),trim:+S.shop.trim,ref:m.ref||''},r=>{const mm=S.draft&&S.draft.molds[j];if(!mm)return;mm.L=r.L;mm.W=r.W;mm.D=0;mm.src={file:r.file,faces:r.faces,A:r.A,stretch:r.stretch};render();msg('Size imported: '+fin(r.L)+' × '+fin(r.W)+'. Press Save part to keep it.');});}
+  else if('addex'in d){const m=S.draft.molds[+d.addex];(m.extra=m.extra||[]).push({id:uid(),after:(S.draft.plies||[]).length,mat:Object.keys(S.stock)[0]||'',ang:0,l:'',w:'',note:''});render();}
+  else if('delex'in d){const[j,k]=d.delex.split(':').map(Number);S.draft.molds[j].extra.splice(k,1);render();}
+  else if('duppart'in d){const c=JSON.parse(JSON.stringify(S.draft));c.name=(c.name||'Part')+' (copy)';(c.molds||[]).forEach(m=>{m.id=uid();delete m.src;});delete c.updated;S.edit=uid();S.draft=c;render();msg('Copy made: rename it, check the sizes, then Save part.');}
+  else if('save'in d)guard(async()=>{await db.collection('parts').doc(S.edit).set({...S.draft,updated:new Date().toISOString()});msg('Saved.');});
+  else if('delpart'in d){if(!arm(b))return;guard(async()=>{await db.collection('parts').doc(S.edit).delete();S.edit=null;S.draft=null;render();});}
+  else if('addoc'in d){const mat=$('#ocmat')?.value,w=+$('#ocw')?.value*IN,h=+$('#och')?.value*IN;if(!mat||!(w>0&&h>0)){msg('Enter both sizes for the offcut.');return;}
+    const n=Object.values(S.offcuts).filter(o=>!o.from).length+1;guard(()=>db.collection('offcuts').doc('hand-'+uid()).set({mat,label:'H'+n,poly:[[0,0],[w,0],[w,h],[0,h]],from:'',status:'free',created:new Date().toISOString()}));}
+  else if('deloc'in d){if(!arm(b))return;guard(()=>db.collection('offcuts').doc(d.deloc).delete());}
+  else if('addstock'in d)guard(()=>db.collection('stock').doc(uid()).set({name:'New carbon',weave:'twill',width:1270,unlimited:true,received:0,low:0}));
+  else if('savestock'in d){const tr=b.closest('tr');const o={};const old=S.stock[d.savestock]||{};Object.assign(o,{received:+old.received||0,low:+old.low||0});tr.querySelectorAll('[data-s]').forEach(i=>{const k=i.dataset.s;o[k]=i.type==='checkbox'?i.checked:i.type==='number'?(k==='width'?Math.round(+i.value*IN*10)/10:(+i.value*IN/1000)):i.value;});guard(async()=>{await db.collection('stock').doc(d.savestock).set(o);msg('Saved.');});}
+  else if('delstock'in d){if(!arm(b))return;guard(()=>db.collection('stock').doc(d.delstock).delete());}
+  else if('saveshop'in d){const o={};app.querySelectorAll('[data-shop]').forEach(i=>o[i.dataset.shop]=Math.round(+i.value*IN*100)/100);guard(async()=>{await db.doc('config/shop').set(o);msg('Saved.');});}
+});
+addEventListener('hashchange',()=>{if(route()!=='plans')S.open=null;render();});
+/* step picture -> PNG for the PDF (same drawing as the step cards, on the card's dark background) */
+function svgPng(svg){return new Promise((res,rej)=>{const vb=(svg.match(/viewBox="([^"]+)"/)||[])[1];if(!vb)return rej(new Error('no viewBox'));const[,,w,h]=vb.split(/\s+/).map(Number);
+  const W=Math.round(w>=h?700:Math.max(260,700*w/h)),H=Math.max(60,Math.round(W*h/w));const src=svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `);
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#1d1f23';x.fillRect(0,0,W,H);x.drawImage(img,0,0,W,H);res({data:c.toDataURL('image/jpeg',0.82),w:W,h:H});};
+  img.onerror=()=>rej(new Error('picture failed'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);});}
+let jsP=null;function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf.jsPDF);if(jsP)return jsP;jsP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/jspdf.umd.min.js';sc.onload=()=>window.jspdf?res(window.jspdf.jsPDF):rej(new Error('PDF library missing'));sc.onerror=()=>{jsP=null;rej(new Error('PDF library could not load'));};document.head.appendChild(sc);});return jsP;}
+/* ---------- boot ---------- */
+S.open=sessionStorage.getItem('ccp.open')||null;
+render();
+(async()=>{
+  try{db=await claude.use('db');user=await claude.use('user');}catch(e){db=null;S.err="Couldn’t load team data: "+e.message;}
+  try{S.dl=await claude.use('downloads');}catch(e){S.dl=null;}
+  if(!db){render();return;}
+  if(user){try{S.canEdit=!!(await user.canEdit());const w=await user.can('data.write');S.canWrite=w!==false;S.me=await user.id();}catch(e){}}
+  const timer=setTimeout(()=>{S.slow=true;render();},10000);
+  let pending=5;const done=snap=>{if(!snap.metadata.fromCache&&pending>0){pending--;if(!pending){S.loaded=true;clearTimeout(timer);}}};
+  const toMap=snap=>Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));
+  const fail=e=>{S.err='Shared data stopped updating ('+(e&&e.code)+'). Reopen the page to reconnect.';S.loaded=true;clearTimeout(timer);render();};
+  const busy=()=>app.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName);
+  const names=async()=>{if(!user)return;const ids=[...new Set(Object.values(S.plans).map(c=>c.by).filter(Boolean))].filter(i=>!(i in S.names));if(!ids.length)return;try{const ps=await user.profiles(ids);ids.forEach(i=>S.names[i]=ps[i]&&ps[i].name||'');render();}catch(e){}};
+  S.unsub=[
+    db.collection('parts').onSnapshot(s=>{S.parts=toMap(s);done(s);for(const k of[...S.sel]){const[p,m]=k.split(':');if(!S.parts[p]||!(S.parts[p].molds||[]).some(x=>x.id===m))S.sel.delete(k);}if(!busy())render();},fail),
+    db.collection('stock').onSnapshot(s=>{S.stock=toMap(s);done(s);if(!busy())render();},fail),
+    db.collection('plans').onSnapshot(s=>{S.plans=toMap(s);done(s);if(!busy())render();names();},fail),
+    db.collection('offcuts').onSnapshot(s=>{S.offcuts=toMap(s);done(s);if(!busy())render();},fail),
+    db.doc('config/shop').onSnapshot(s=>{if(s.exists)S.shop={...S.shop,...s.data()};done(s);if(!busy())render();},fail)
+  ];
+})();
+}
+</script>
+</body>
+</html>
