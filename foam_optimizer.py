@@ -78,8 +78,7 @@ def get_per_logo_img_tag(width=118, height=36, color=PURDUE_GOLD):
 def get_per_favicon_uri():
     """Square vector icon in #CFB991 Boilermaker Gold for the Chrome browser tab."""
     raw_svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 310">'
-        f'<rect width="310" height="310" rx="48" fill="#0B0B0B" stroke="{PURDUE_GOLD}" stroke-width="10"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 296 296">'
         f'<g fill="{PURDUE_GOLD}" transform="translate(0, 105)">'
         f'<path d="M 12,12 H 84 Q 98,12 98,26 V 32 H 12 Z" />'
         f'<path d="M 12,42 H 98 V 48 Q 98,64 82,64 H 34 V 90 H 12 Z" />'
@@ -196,7 +195,12 @@ def stop(msg):
     st.error(msg)
     st.stop()
 
+def seen():
+    return st.session_state.setdefault("_seen", {})
+
 def read(path):
+    if path in cache() and time.time() - seen().get(path, 0) < 30:
+        return json.loads(cache()[path][1])
     code, text = gh("GET", path, raw=True)
     if code == 404:
         return None
@@ -204,6 +208,7 @@ def read(path):
         stop(f"Cannot read {path} from GitHub (error {code}). Nothing was changed.")
     raw = text.encode()
     cache()[path] = (hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest(), text)
+    seen()[path] = time.time()
     return json.loads(text)
 
 def write(path, data):
@@ -218,11 +223,16 @@ def write(path, data):
         body["sha"] = sha
     code, res = gh("PUT", path, body)
     if code not in (200, 201):
+        cache().pop(path, None)
         stop(f"NOT SAVED (GitHub error {code}). A teammate may have just changed this. Reload the page and redo your change.")
     cache()[path] = (json.loads(res)["content"]["sha"], text)
+    seen()[path] = time.time()
 
 def discover_projects():
-    code, res = (200, "[]") if guest() else gh("GET", "")
+    at, code, res = st.session_state.get("_list", (0, 200, "[]"))
+    if not guest() and time.time() - at > 30:
+        code, res = gh("GET", "")
+        st.session_state["_list"] = (time.time(), code, res)
     if code != 200:
         stop(f"Cannot open the data repo (error {code}).")
     cfg = read("per_projects_config.json") or {}
@@ -2401,9 +2411,9 @@ def render_help_documentation():
         st.markdown("""
         #### In-Place Sheet ID Swapping & Saved Drafts
         * **🔄 How In-Place Sheet Swapping Works (Without Changing the Cut Plan):**
-          - Available in **`⚡ Cut Planner`**, **`📋 Saved Drafts`**, and **`📐 Part History & CAM`**.
+          - Available in **`⚡ Cut Planner`**, **`📋 Saved Drafts`**, and **`📐 Part History`**.
           - When you swap `ID6` $\\rightarrow$ `ID12`, the app keeps the **exact same cut layout, piece positions, and saw orientations**, simply transferring those cuts onto `ID12` (and updating remnant IDs to `ID12`, `ID12-R1`, etc.).
-          - If you swap a sheet inside an **already Committed Batch** in **`📐 Part History & CAM`**, it automatically puts the old sheet back into live inventory, deducts the cuts from the new sheet in live inventory, and updates your Batch PDF!
+          - If you swap a sheet inside an **already Committed Batch** in **`📐 Part History`**, it automatically puts the old sheet back into live inventory, deducts the cuts from the new sheet in live inventory, and updates your Batch PDF!
         """)
 
     with ht4:
@@ -2420,7 +2430,7 @@ def render_help_documentation():
 
     with ht5:
         st.markdown("""
-        #### How to Undo, Delete, Swap, or Edit a Committed Batch (`📐 Part History & CAM`)
+        #### How to Undo, Delete, Swap, or Edit a Committed Batch (`📐 Part History`)
         * **🔄 Swap a Sheet ID in a Committed Batch:**
           - Click **`🔄 Swap Sheet ID`** on any committed batch to replace a missing/damaged sheet ID with another sheet of the same dimensions without altering the cut layout.
         * **✏️ Edit a Committed Batch in Planner (Uncommit & Modify):**
@@ -2457,6 +2467,18 @@ header[data-testid="stHeader"] {{background:{BG_DARK};border-bottom:1px solid {B
 .lead {{color:#9E9E9E;font-size:1.1rem;max-width:36rem;margin-bottom:1.5rem}}
 .section {{font-size:2rem;font-weight:500;letter-spacing:-.035em;margin:4rem 0 1rem}}
 .frame {{margin-top:2rem;border:1px solid {BORDER_COL};border-radius:16px;min-height:420px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1C1C1C,#0D0D0D 70%)}}
+header[data-testid="stHeader"] {{height:4.75rem;min-height:4.75rem}}
+header a, header [data-testid*="TopNav"] * {{font-size:1.12rem!important}}
+header img, [data-testid="stHeaderLogo"], [data-testid="stLogo"] {{height:2.4rem!important}}
+.stApp button p {{white-space:nowrap}}
+@media (max-width:640px) {{
+  .block-container {{padding-left:.8rem!important;padding-right:.8rem!important}}
+  .stApp button[data-testid*="BaseButton"], [data-testid="stPopover"] button {{padding:.25rem .7rem}}
+  .stApp button p {{font-size:.8rem;white-space:normal}}
+  [data-testid="stPopover"] button p {{white-space:nowrap}}
+  .frame {{min-height:220px}}
+  .section {{margin-top:2rem}}
+}}
 [data-testid="stPageLink"] a {{border-top:1px solid {BORDER_COL};border-radius:0;padding:1.1rem .2rem}}
 .block-container {{max-width:1280px!important;padding:4.5rem clamp(1rem,3vw,3rem) 5rem!important}}
 .stApp button[data-testid*="BaseButton"], [data-testid="stPopover"] button {{border-radius:999px;min-height:42px}}
@@ -2535,9 +2557,14 @@ def watch_github():
     if guest():
         return
     path = os.path.basename(project_to_filename(st.session_state.current_project))
+    if time.time() - seen().get(path, 0) < 18:
+        return
     code, text = gh("GET", path, raw=True)
-    if code == 200 and path in cache() and text != cache()[path][1]:
-        st.rerun()
+    if code == 200 and path in cache():
+        changed = text != cache()[path][1]
+        seen()[path] = 0 if changed else time.time()
+        if changed:
+            st.rerun()
 
 
 watch_github()
@@ -2549,10 +2576,10 @@ def make_page(key, title):
 
 
 PAGES = {k: make_page(k, t) for k, t in [("home", "Home"), ("planner", "Cut Planner"), ("drafts", "Saved Drafts"),
-         ("inventory", "Sheet Inventory"), ("history", "Part History & CAM"), ("help", "Workflow Guide")]}
+         ("inventory", "Sheet Inventory"), ("history", "Part History"), ("help", "Workflow Guide")]}
 st.logo(get_per_logo_img_tag(310, 100), size="large")
-pg = st.navigation({"": [PAGES["home"]], "Plan": [PAGES["planner"], PAGES["drafts"]],
-                    "Stock": [PAGES["inventory"], PAGES["history"]], "Help": [PAGES["help"]]}, position="top")
+pg = st.navigation({"": [PAGES[k] for k in ("home", "inventory", "history", "help")],
+                    "Plan": [PAGES["planner"], PAGES["drafts"]]}, position="top")
 if "restored" not in st.session_state:
     # after a refresh, reopen the page named in the address (#history, #inventory ...)
     st.session_state.restored = True
@@ -2577,16 +2604,16 @@ view_titles = {
     "planner": "⚡ Cut Planner",
     "inventory": f"📦 Sheet Inventory ({n_sheets})",
     "drafts": f"📋 Saved Drafts ({n_drafts})",
-    "history": f"📐 Part History & CAM ({n_batches} Batches)",
+    "history": f"📐 Part History ({n_batches} Batches)",
     "help": "📖 Help & Workflow Guide"
 }
 current_view_label = view_titles.get(st.session_state.active_view, "⚡ Cut Planner")
 
-nav_c1, nav_c2, nav_c3, nav_c4, nav_c5 = st.columns([3.0, 2.1, 1.7, 2.0, 1.3], gap="small")
+nav_c3 = nav_c4 = nav_c5 = st.container(horizontal=True, horizontal_alignment="right", gap="small")
 
 # 3. Popout Menu: Isolated Project Selector & Undo
 with nav_c3:
-    with st.popover(f"📁 Project: {st.session_state.current_project}", width="stretch"):
+    with st.popover(f"📁 Project: {st.session_state.current_project}", width="content"):
         st.markdown(f"<span style='color:{PURDUE_GOLD}; font-size:0.78rem; font-weight:700;'>SWITCH ISOLATED PROJECT</span>", unsafe_allow_html=True)
         selected_proj = st.selectbox(
             "Active Project",
@@ -2635,7 +2662,7 @@ with nav_c3:
 
 # 4. Popout Menu: Saw Kerf & CAM Offsets
 with nav_c4:
-    with st.popover(f'⚙️ Kerf: {kerf_val:.3f}" ({to_tape_fraction(kerf_val)}) | Offsets', width="stretch"):
+    with st.popover(f'⚙️ Kerf: {kerf_val:.3f}" ({to_tape_fraction(kerf_val)}) | Offsets', width="content"):
         st.markdown(f"<span style='color:{PURDUE_GOLD}; font-size:0.78rem; font-weight:700;'>SAW & CAM PARAMETERS</span>", unsafe_allow_html=True)
         new_kerf = st.number_input("Panel Saw Blade Kerf (in)", min_value=0.0, max_value=2.0, value=kerf_val, step=0.0625, format="%.4f", disabled=guest())
         if abs(new_kerf - kerf_val) > 1e-5:
@@ -2650,7 +2677,7 @@ with nav_c4:
 
 # 5. Top-Right Help & Workflow Guide Button
 with nav_c5:
-    if st.button("❓ Help & Workflow", width="stretch"):
+    if st.button("❓ Help & Workflow", width="content"):
         open_help_modal()
 
 if guest():
@@ -2672,7 +2699,7 @@ def get_known_materials():
 HEADS = {"planner": "Queue parts, preview the cuts, then save or commit.",
          "drafts": "Saved plans and the sheets they reserve.",
          "inventory": "Every sheet and offcut on the rack.",
-         "history": "Committed batches, cut layouts and CAM glue lines.",
+         "history": "Committed batches, cut layouts and glue lines.",
          "help": "How the shop workflow and solver work."}
 view = st.session_state.active_view
 if view in HEADS:
